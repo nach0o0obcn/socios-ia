@@ -1,0 +1,8 @@
+# Solo código fuente: nada compilado ni datos de una oficina en uso
+*.exe
+*.ico
+*.lnk
+**/SOCIOS IA/Chat/
+**/SOCIOS IA/empresa.json
+Thumbs.db
+desktop.ini

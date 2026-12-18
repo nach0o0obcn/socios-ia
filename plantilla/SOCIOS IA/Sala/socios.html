@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Socios</title>
+<link rel="icon" href="socios.ico">
+<style>
+  :root { --ink:#2B2620; --muted:#8A8178; --line:#E7E0D6; --me:#2B2620; --bg:#F4F1EC; --green:#16A34A; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; overflow:hidden; font-family:"Segoe UI", system-ui, sans-serif; color:var(--ink);
+    background: radial-gradient(ellipse at 60% 40%, #FBF9F6 0%, #ECE7E0 100%); }
+  #app { display:grid; grid-template-columns: 430px 1fr; height:100%; }
+  #left { display:grid; place-items:center; padding:16px 0 16px 18px; }
+  #sala { width:100%; height:100%; border:0; display:block; }
+
+  /* ---------- iPhone ---------- */
+  .phone { width:390px; height:min(820px, calc(100vh - 32px)); background:#1A1917; border-radius:58px; padding:12px;
+    box-shadow: 0 30px 60px rgba(60,45,30,.22), inset 0 0 0 2px #3A3835; position:relative; }
+  .screen { width:100%; height:100%; background:#FBFAF8; border-radius:47px; overflow:hidden; position:relative; display:flex; flex-direction:column; }
+  .island { position:absolute; top:11px; left:50%; transform:translateX(-50%); width:118px; height:33px; background:#000; border-radius:20px; z-index:5; }
+  .status { height:52px; flex:none; display:flex; justify-content:space-between; align-items:center; padding:6px 30px 0 34px; font-size:15px; font-weight:600; }
+  .status .icons { display:flex; gap:6px; align-items:center; }
+  .view { flex:1; display:none; flex-direction:column; min-height:0; }
+  .view.on { display:flex; }
+
+  /* Lista de chats */
+  .list-head { padding:6px 20px 8px; }
+  .list-head h1 { font-size:32px; margin:0; font-weight:700; letter-spacing:-.5px; }
+  .list-head p { margin:2px 0 0; color:var(--muted); font-size:13px; }
+  .list { overflow-y:auto; flex:1; padding-bottom:10px; }
+  .section { font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.6px; padding:14px 20px 4px; }
+  .item { display:flex; gap:12px; align-items:center; padding:9px 18px; cursor:pointer; }
+  .item:hover { background:#F2EEE8; }
+  .av { width:46px; height:46px; border-radius:50%; flex:none; display:grid; place-items:center; color:#fff; font-weight:600; font-size:16px; position:relative; }
+  .av.sm { width:34px; height:34px; font-size:13px; }
+  .av.foto { background:#1B191E !important; box-shadow: 0 0 0 2px var(--c); }
+  .av.foto img { width:100%; height:100%; border-radius:50%; object-fit:cover; }
+  .av.grupo { background:transparent !important; }
+  .av.grupo img { position:absolute; width:58%; height:58%; border-radius:50%; object-fit:cover; background:#1B191E; border:1.5px solid #FBFAF8; }
+  .av.foto.hablando { animation: halo 0.9s ease-in-out infinite; }
+  @keyframes halo { 50% { box-shadow: 0 0 0 4px var(--c); } }
+  .av.grupo img:nth-child(1) { left:0; top:2px; } .av.grupo img:nth-child(2) { right:0; top:2px; } .av.grupo img:nth-child(3) { left:21%; bottom:0; }
+  .av .dotw { position:absolute; right:-1px; bottom:-1px; width:13px; height:13px; border-radius:50%; background:var(--green); border:2px solid #FBFAF8; display:none; }
+  .item.busy .av .dotw { display:block; animation: pulse 1s infinite; }
+  @keyframes pulse { 50% { opacity:.35; } }
+  .meta { flex:1; min-width:0; border-bottom:1px solid #EFEAE3; padding-bottom:9px; }
+  .meta .row { display:flex; justify-content:space-between; gap:8px; }
+  .meta b { font-size:15px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .meta time { font-size:12px; color:var(--muted); flex:none; }
+  .meta .prev { font-size:13px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px; }
+  .item.busy .prev { color:var(--green); }
+  .badge { background:#2563EB; color:#fff; font-size:11px; border-radius:10px; padding:1px 7px; margin-left:6px; }
+
+  /* Conversación */
+  .chat-head { display:flex; align-items:center; gap:10px; padding:4px 14px 10px; border-bottom:1px solid #EFEAE3; background:rgba(251,250,248,.95); }
+  .back { font-size:30px; line-height:1; color:#2563EB; cursor:pointer; padding:0 6px 4px 0; user-select:none; }
+  .chat-head .who { flex:1; min-width:0; }
+  .chat-head b { display:block; font-size:15px; }
+  .chat-head small { display:block; font-size:12px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .chat-head small.busy { color:var(--green); }
+  .stop { border:0; background:#FEE2E2; color:#991B1B; border-radius:12px; font:inherit; font-size:12px; padding:4px 10px; cursor:pointer; display:none; }
+  .stop.on { display:block; }
+  .msgs { flex:1; overflow-y:auto; padding:12px 12px 6px; display:flex; flex-direction:column; gap:6px; background:#F6F3EE; }
+  .day { align-self:center; font-size:11px; color:var(--muted); background:#ECE6DE; padding:2px 10px; border-radius:10px; margin:6px 0; }
+  .msg { max-width:84%; padding:8px 11px 6px; border-radius:18px; font-size:14px; line-height:1.4; position:relative; word-wrap:break-word; }
+  .msg.them { align-self:flex-start; background:#fff; border-bottom-left-radius:6px; box-shadow:0 1px 1px rgba(0,0,0,.04); }
+  .msg.me { align-self:flex-end; background:var(--me); color:#fff; border-bottom-right-radius:6px; }
+  .msg .author { font-size:12px; font-weight:600; margin-bottom:2px; }
+  .msg .foot { display:flex; justify-content:flex-end; align-items:center; gap:6px; margin-top:3px; font-size:11px; opacity:.6; }
+  .msg.me .foot { opacity:.7; }
+  .spk { width:22px; height:22px; border-radius:50%; border:0; background:transparent; cursor:pointer; display:grid; place-items:center; padding:0; color:inherit; opacity:.85; }
+  .spk:hover { background:rgba(127,127,127,.15); opacity:1; }
+  .spk.on { color:#2563EB; opacity:1; animation:pulse 1s infinite; }
+  .msg.me .spk.on { color:#93C5FD; }
+  .msg p { margin:0 0 6px; } .msg p:last-child { margin-bottom:0; }
+  .msg ul, .msg ol { margin:2px 0 6px; padding-left:18px; }
+  .msg a.ruta { display:inline-block; background:rgba(37,99,235,.08); color:#1D4ED8; border-radius:6px; padding:0 5px; font-size:12.5px; cursor:pointer; word-break:break-all; }
+  .msg a.ruta:hover { background:rgba(37,99,235,.16); }
+  .docs { border:0; background:#EEE8E0; border-radius:14px; font:inherit; font-size:12.5px; padding:5px 11px; cursor:pointer; margin-top:8px; }
+  .docs:hover { background:#E5DDD2; }
+  .msg code { background:rgba(127,127,127,.14); border-radius:4px; padding:0 4px; font-size:12.5px; }
+  .msg table { border-collapse:collapse; font-size:12px; margin:4px 0; display:block; overflow-x:auto; }
+  .msg td, .msg th { border:1px solid #E5DED4; padding:3px 6px; text-align:left; }
+  .msg h4 { margin:6px 0 3px; font-size:14px; }
+  .att { display:block; margin:2px 0 4px; }
+  .att img { max-width:220px; max-height:200px; border-radius:12px; display:block; }
+  .att.file { background:rgba(127,127,127,.12); border-radius:10px; padding:6px 9px; font-size:13px; text-decoration:none; color:inherit; }
+  .typing { align-self:flex-start; background:#fff; border-radius:18px; padding:8px 12px; font-size:12.5px; color:var(--muted); display:none; max-width:84%; }
+  .typing.on { display:block; }
+  .dots span { display:inline-block; width:6px; height:6px; margin-right:3px; border-radius:50%; background:#B9B0A5; animation: bounce 1.2s infinite; }
+  .dots span:nth-child(2) { animation-delay:.15s } .dots span:nth-child(3) { animation-delay:.3s }
+  @keyframes bounce { 30% { transform:translateY(-4px); background:#8A8178; } }
+  .error { align-self:center; background:#FEF3C7; color:#92400E; border-radius:12px; padding:8px 12px; font-size:13px; max-width:92%; text-align:center; }
+  .error button { margin-top:6px; }
+
+  /* Barra de escritura */
+  .compose { flex:none; padding:8px 10px 22px; background:#FBFAF8; border-top:1px solid #EFEAE3; position:relative; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; margin:0 4px 6px; }
+  .chip { background:#EEE8E0; border-radius:12px; padding:3px 8px; font-size:12px; display:flex; align-items:center; gap:6px; max-width:100%; }
+  .chip span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:200px; }
+  .chip i { cursor:pointer; font-style:normal; color:var(--muted); }
+  .bar { display:flex; align-items:flex-end; gap:8px; }
+  .plus, .send { width:36px; height:36px; border-radius:50%; border:0; flex:none; cursor:pointer; display:grid; place-items:center; }
+  .plus { background:#EEE8E0; color:var(--ink); font-size:24px; line-height:1; transition: transform .15s; }
+  .plus.open { transform: rotate(45deg); }
+  .send { background:#2563EB; color:#fff; }
+  .send:disabled { background:#C9C2B8; cursor:default; }
+  textarea { flex:1; resize:none; border:1px solid #E3DCD2; border-radius:19px; padding:8px 13px; font:inherit; font-size:14px; max-height:120px; min-height:36px; outline:none; background:#fff; }
+  .menu { position:absolute; left:10px; bottom:70px; background:#fff; border-radius:16px; box-shadow:0 10px 30px rgba(40,30,20,.18); padding:6px; display:none; min-width:220px; z-index:4; }
+  .menu.on { display:block; animation: up .15s ease-out; }
+  @keyframes up { from { opacity:0; transform:translateY(8px); } }
+  .menu div { display:flex; align-items:center; gap:12px; padding:10px 12px; border-radius:10px; cursor:pointer; font-size:14px; }
+  .menu div:hover { background:#F4F0EA; }
+  .menu .ic { width:32px; height:32px; border-radius:50%; display:grid; place-items:center; color:#fff; font-size:16px; }
+  .homebar { position:absolute; bottom:7px; left:50%; transform:translateX(-50%); width:130px; height:5px; border-radius:3px; background:#1A1917; opacity:.85; }
+  .login { margin:10px 16px; background:#FEF3C7; color:#92400E; border-radius:14px; padding:10px 12px; font-size:13px; display:none; }
+  .login.on { display:block; }
+  .gear { border:0; background:none; font-size:17px; color:var(--muted); cursor:pointer; vertical-align:middle; padding:0 0 0 4px; }
+  .gear:hover { color:var(--ink); }
+  .setup { height:100%; overflow-y:auto; padding:12px 18px 40px; }
+  .setup .hola { text-align:center; padding:6px 4px 10px; }
+  .setup .hola h2 { margin:8px 0 6px; font-size:21px; }
+  .setup .hola p { margin:0; color:var(--muted); font-size:13px; line-height:1.45; }
+  .setup .caras { display:flex; justify-content:center; }
+  .setup .caras img { width:38px; height:38px; border-radius:50%; object-fit:cover; background:#1B191E; border:2px solid #FBFAF8; margin-left:-9px; }
+  .setup .caras img:first-child { margin-left:0; }
+  .setup form { display:flex; flex-direction:column; gap:10px; margin-top:8px; }
+  .setup label { display:flex; flex-direction:column; gap:4px; font-size:12.5px; font-weight:600; color:#4A443D; }
+  .setup label small { font-weight:400; color:var(--muted); }
+  .setup input, .setup select, .setup textarea { font:inherit; font-size:14px; font-weight:400; border:1px solid #E3DCD2; border-radius:11px; padding:8px 11px; background:#fff; outline:none; color:var(--ink); }
+  .setup textarea { resize:vertical; min-height:80px; max-height:none; border-radius:11px; }
+  .setup input:focus, .setup select:focus, .setup textarea:focus { border-color:#2563EB; }
+  .setup .dos { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .setup .nota { font-size:12px; color:var(--muted); margin:2px 0; line-height:1.4; }
+  .setup .go { border:0; background:#2563EB; color:#fff; font:inherit; font-weight:600; font-size:15px; border-radius:14px; padding:11px; cursor:pointer; }
+  .setup .go:disabled { background:#C9C2B8; }
+  .setup .cancel { border:0; background:none; color:var(--muted); font:inherit; font-size:13px; cursor:pointer; display:none; }
+  .setup.editar .cancel { display:block; }
+  .setup .err { color:#B91C1C; font-size:12.5px; margin:0; min-height:1em; }
+  button.mini { font:inherit; font-size:12px; border:0; background:#92400E; color:#fff; border-radius:10px; padding:5px 10px; cursor:pointer; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="left">
+    <div class="phone">
+      <div class="screen">
+        <div class="island"></div>
+        <div class="status"><span id="clock">9:41</span>
+          <span class="icons">
+            <svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="currentColor"/><rect x="5" y="5" width="3" height="7" rx="1" fill="currentColor"/><rect x="10" y="2.5" width="3" height="9.5" rx="1" fill="currentColor"/><rect x="15" y="0" width="3" height="12" rx="1" fill="currentColor"/></svg>
+            <svg width="26" height="13" viewBox="0 0 26 13"><rect x=".5" y=".5" width="22" height="12" rx="3.5" fill="none" stroke="currentColor" opacity=".5"/><rect x="2" y="2" width="17" height="9" rx="2" fill="currentColor"/><rect x="24" y="4" width="1.5" height="5" rx=".7" fill="currentColor" opacity=".5"/></svg>
+          </span></div>
+
+        <!-- Lista -->
+        <section class="view on" id="vList">
+          <div class="list-head"><h1>Socios <button class="gear" id="btnEmpresa" title="Datos de la empresa">⚙</button></h1><p id="sub">Consejo</p>
+            <button class="docs" id="btnDocs" title="Abre la carpeta Resultado de Reuniones">📂 Resultado de Reuniones</button></div>
+          <div class="login" id="login">Para que tus socios respondan, inicia sesión con tu cuenta de Claude (solo la primera vez). Se abrirá el navegador.<br><br>
+            <button class="mini" id="btnLogin">Iniciar sesión en Claude</button></div>
+          <div class="list" id="list"></div>
+        </section>
+
+        <!-- Bienvenida: la primera vez que se abre la oficina (y con ⚙ para cambiar los datos) -->
+        <section class="view" id="vSetup">
+          <div class="setup">
+            <div class="hola">
+              <div class="caras" id="setupCaras"></div>
+              <h2 id="setupTitulo">Bienvenido a tu oficina</h2>
+              <p>Tus 6 socios y sus 15 agentes ya están en la sala, pero aún no saben nada de tu empresa. Cuéntales lo básico: con esto empiezan a trabajar.</p>
+            </div>
+            <form id="fSetup" autocomplete="off">
+              <label>Nombre de tu empresa o marca *<input name="nombre" required maxlength="60" placeholder="Ej.: Café Lumbre"></label>
+              <label>Tu nombre <small>(cómo te llaman los socios)</small><input name="presidente" maxlength="40" placeholder="Ej.: Laura"></label>
+              <label>¿A qué os dedicáis?<input name="sector" maxlength="120" placeholder="Ej.: tostadores de café de especialidad"></label>
+              <label>¿Qué vendes?<input name="producto" maxlength="160" placeholder="Producto o servicio principal"></label>
+              <label>¿Dónde vendes?<input name="canal" maxlength="120" placeholder="Ej.: Amazon, tienda online, tienda física…"></label>
+              <div class="dos">
+                <label>Mercado principal<input name="mercado" maxlength="60" placeholder="Ej.: España"></label>
+                <label>Idioma de tus clientes<input name="idiomaClientes" maxlength="40" placeholder="Ej.: español"></label>
+              </div>
+              <label>¿En qué punto estás?
+                <select name="etapa"><option value="">—</option><option>Es una idea, aún no vendo</option><option>Empezando, primeras ventas</option><option>Ya vendo con regularidad</option><option>Creciendo y contratando</option></select></label>
+              <label>Objetivo de los próximos 3 meses<input name="objetivo" maxlength="200" placeholder="Ej.: lanzar el producto y llegar a 100 ventas al mes"></label>
+              <label>Cuéntales lo que quieras<textarea name="notas" rows="4" maxlength="4000" placeholder="Lo que ya tienes, lo que te preocupa, proveedores, precios, ideas… Todo esto queda en CLAUDE.md, donde lo leen siempre."></textarea></label>
+              <p class="nota">Después podrás pasarles documentos con el <b>+</b> del chat, o dejándolos en la carpeta <b>Documentos/00_Entrada</b>: el Agente Archivista los ordena.</p>
+              <button type="submit" class="go" id="btnSetup">Abrir la oficina</button>
+              <button type="button" class="cancel" id="btnSetupCancel">Cancelar</button>
+              <p class="err" id="setupErr"></p>
+            </form>
+          </div>
+        </section>
+
+        <!-- Conversación -->
+        <section class="view" id="vChat">
+          <div class="chat-head">
+            <span class="back" id="back">‹</span>
+            <div class="av sm" id="cAv"></div>
+            <div class="who"><b id="cName"></b><small id="cSub"></small></div>
+            <button class="stop" id="stop">Parar</button>
+          </div>
+          <div class="msgs" id="msgs"></div>
+          <div class="compose">
+            <div class="menu" id="menu">
+              <div data-k="img"><span class="ic" style="background:#2563EB">▣</span>Foto o imagen</div>
+              <div data-k="doc"><span class="ic" style="background:#D97706">≡</span>Documento</div>
+              <div data-k="any"><span class="ic" style="background:#059669">⎘</span>Archivo</div>
+            </div>
+            <div class="chips" id="chips"></div>
+            <div class="bar">
+              <button class="plus" id="plus" title="Adjuntar">+</button>
+              <textarea id="input" rows="1" placeholder="Mensaje"></textarea>
+              <button class="send" id="send" title="Enviar" disabled>
+                <svg width="16" height="16" viewBox="0 0 16 16"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+            </div>
+            <input type="file" id="fImg" accept="image/*" multiple hidden>
+            <input type="file" id="fDoc" accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.md,.ppt,.pptx" multiple hidden>
+            <input type="file" id="fAny" multiple hidden>
+          </div>
+        </section>
+        <div class="homebar"></div>
+      </div>
+    </div>
+  </div>
+  <iframe id="sala" src="sala3d.html?app=1" title="Sala de consejo"></iframe>
+</div>
+
+<script src="../empresa.js"></script>
+<script src="../junta.js"></script>
+<script>
+// ================= Datos =================
+const J = window.JUNTA;
+const EMP = window.EMPRESA || {};
+const NOMBRE = EMP.nombre || 'tu empresa';
+const TOKEN = (location.hash.match(/t=([a-f0-9]+)/) || [])[1] || '';
+const api = (p, opt = {}) => fetch('/api/' + p, { ...opt, headers: { 'X-Socios-Token': TOKEN, ...(opt.headers || {}) } });
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
+const agentFile = a => (a.archivo || '').split('/').pop().replace('.md', '');
+
+const contacts = [];
+contacts.push({ id:'junta', nombre:'Junta de socios', sub:'Grupo · 6 socios y tú', color:'#2B2620', ini:'◎', tipo:'junta' });
+J.socios.forEach(s => contacts.push({ id:s.id, nombre:s.nombre, sub:s.cargo, color:s.color, ini:s.nombre.split(' ').map(x => x[0]).join(''), tipo:'socio', socio:s }));
+Object.entries(J.agentes).filter(([, a]) => a.estado === 'contratado').forEach(([id, a]) => {
+  const jefe = J.socios.find(s => s.id === a.jefe);
+  contacts.push({ id:'ag_' + id, nombre:a.nombre, sub:'Agente de ' + (jefe ? jefe.nombre.split(' ')[0] : a.jefe), color:jefe ? jefe.color : '#888',
+    ini:a.nombre.replace('Agente ', '').slice(0, 2), tipo:'agente', agente:a, agenteId:id, jefe });
+});
+const byId = id => contacts.find(c => c.id === id);
+const state = {};       // id -> { hist:[], unread:0, busy:false, status:'' }
+contacts.forEach(c => state[c.id] = { hist:[], unread:0, busy:false, status:'' });
+let current = null, pending = [];
+
+// ================= Personas (instrucciones para Claude) =================
+function sistema(c) {
+  const E = EMP;
+  const base = `Estás dentro de la app "Socios", la oficina virtual de ${NOMBRE}` +
+    (E.producto ? ` (${E.producto}${E.canal ? '; vende en ' + E.canal : ''}${E.mercado ? '; mercado principal: ' + E.mercado : ''})` : '') + '. ' +
+    `Hablas por chat con el Presidente${E.presidente ? ', que se llama ' + E.presidente : ''} (el usuario, dueño de la empresa). Responde SIEMPRE en español, en formato chat: breve, directo y útil ` +
+    '(máximo unas 150 palabras salvo que pida detalle). Usa los datos reales de la carpeta de la oficina (lee CLAUDE.md, SOCIOS IA/junta.js, SOCIOS IA/actas.js, ' +
+    'Decisiones.md y lo que necesites). No inventes cifras: si falta un dato, dilo y pídelo. ' +
+    'Si la oficina está recién instalada y apenas hay documentos, no supongas nada: pregunta al Presidente lo que necesites para tu área y guarda lo que te cuente ' +
+    '(los documentos que te pase van a Documentos/, según Documentos/00_LEEME.md; los datos clave de la empresa, en CLAUDE.md fuera del bloque "empresa"). ' +
+    (E.idiomaClientes ? `Los textos para clientes se escriben en ${E.idiomaClientes} correcto. ` : '') +
+    'No borres archivos. Los documentos que produzcáis tú o tus agentes se guardan en "Resultado de Reuniones/<Socio>/<Agente>/" ' +
+    '(o en "Resultado de Reuniones/Compartido/" si son para otro) y se apuntan en "Resultado de Reuniones/00_Indice.md"; lee su 00_LEEME.md. ' +
+    'Cuando crees o cambies un archivo, di su ruta relativa a la carpeta de la oficina entre comillas invertidas (por ejemplo `Resultado de Reuniones/Compartido/2026-01-15_de-klaus_para-presidente_resumen.md`): ' +
+    'así el Presidente la abre con un clic. Escribe en frases que suenen bien leídas en voz alta: el Presidente escucha tus mensajes.';
+  if (c.tipo === 'socio') {
+    const s = c.socio;
+    const ags = (s.agentes || []).map(id => J.agentes[id]).filter(a => a && a.estado === 'contratado');
+    return base + ` Eres ${s.nombre}, ${s.cargo}. Tu área: ${s.area}. Tu carácter: ${s.personalidad} ` +
+      'Habla en primera persona con tu personalidad, como un socio de verdad. ' +
+      (ags.length ? `Puedes encargar trabajo a tus agentes contratados con la herramienta Agent: ${ags.map(a => `${a.nombre} (subagent_type "${agentFile(a)}")`).join(', ')}. ` : '') +
+      'Si el tema necesita una decisión formal de toda la junta, propón convocarla escribiendo /junta en el chat de la Junta.';
+  }
+  if (c.tipo === 'junta') {
+    return base + ' Este es el chat de GRUPO de la junta de socios: ' +
+      J.socios.map(s => `${s.nombre} (${s.cargo}; ${s.personalidad})`).join('; ') + '. ' +
+      'Responde como la junta: intervienen solo los socios a quienes afecte el tema, cada intervención en su propio párrafo que empieza exactamente con **Nombre Apellido:** y con su personalidad; pueden discrepar entre ellos. ' +
+      'Si el Presidente escribe /junta seguido de un tema, celebra la junta formal con el skill "junta" (debate, votación, pregunta de decisión al Presidente, acta).';
+  }
+  const a = c.agente;
+  return base + ` Este chat es el canal directo con el ${a.nombre} (agente de ${c.jefe ? c.jefe.nombre : a.jefe}). ` +
+    `Para cualquier petición del Presidente, encárgasela al subagente con la herramienta Agent (subagent_type "${agentFile(a)}") y responde con su resultado resumido, hablando como el agente.`;
+}
+
+// ================= Sala 3D (iframe) =================
+const sala = () => { try { return $('sala').contentWindow.SALA; } catch { return null; } };
+window.SOCIOS = {
+  abrirChat: id => { if (byId(id)) openChat(id); },
+  convocar: () => { openChat('junta'); $('input').value = '/junta '; $('input').focus(); updateSend(); },
+};
+// Qué personajes reaccionan a cada chat
+const actores = c => c.tipo === 'socio' ? [c.id] : c.tipo === 'agente' ? [c.jefe ? c.jefe.id : null].filter(Boolean) : J.socios.map(s => s.id);
+
+// ================= Lista =================
+function renderList() {
+  const sec = (t, arr) => `<div class="section">${t}</div>` + arr.map(c => {
+    const st = state[c.id], last = st.hist[st.hist.length - 1];
+    const prev = st.busy ? (st.status || 'escribiendo…') : last ? (last.de === 'yo' ? 'Tú: ' : '') + strip(last.texto).slice(0, 80) || (last.adjuntos && last.adjuntos.length ? '📎 Adjunto' : '') : c.sub;
+    return `<div class="item ${st.busy ? 'busy' : ''}" data-id="${c.id}">
+      ${avatar(c, '<span class="dotw"></span>')}
+      <div class="meta"><div class="row"><b>${esc(c.nombre)}</b><time>${last ? hora(last.hora) : ''}${st.unread ? `<span class="badge">${st.unread}</span>` : ''}</time></div>
+      <div class="prev">${esc(prev)}</div></div></div>`;
+  }).join('');
+  $('list').innerHTML = sec('Junta', contacts.filter(c => c.tipo === 'junta')) + sec('Socios', contacts.filter(c => c.tipo === 'socio')) + sec('Agentes contratados', contacts.filter(c => c.tipo === 'agente'));
+  $('list').querySelectorAll('.item').forEach(el => el.onclick = () => openChat(el.dataset.id));
+}
+// Foto del contacto: robot del socio, tres socios para la junta, iniciales para los agentes
+function avatar(c, extra = '', size = '', id = '') {
+  const idA = id ? ` id="${id}"` : '';
+  if (c.tipo === 'socio' && c.socio.cara)
+    return `<div class="av foto ${size}"${idA} style="--c:${c.color}"><img src="${c.socio.cara}" alt="">${extra}</div>`;
+  if (c.tipo === 'junta')
+    return `<div class="av grupo ${size}"${idA}>${['klaus', 'sofia', 'marco'].map(i => J.socios.find(s => s.id === i)).filter(s => s && s.cara).map(s => `<img src="${s.cara}" alt="">`).join('')}${extra}</div>`;
+  return `<div class="av ${size}"${idA} style="background:${c.color}">${esc(c.ini)}${extra}</div>`;
+}
+const strip = s => String(s || '').replace(/[*`#>|]/g, '').replace(/(^|\s)_|_(?=\s|$)/g, '$1').replace(/\s+/g, ' ').trim();
+const hora = iso => { if (!iso) return ''; const d = new Date(iso); const hoy = new Date().toDateString() === d.toDateString();
+  return hoy ? d.toLocaleTimeString('es-ES', { hour:'2-digit', minute:'2-digit' }) : d.toLocaleDateString('es-ES', { day:'2-digit', month:'2-digit' }); };
+
+// ================= Conversación =================
+function openChat(id) {
+  current = byId(id); state[id].unread = 0;
+  $('vList').classList.remove('on'); $('vChat').classList.add('on');
+  $('cAv').outerHTML = avatar(current, '', 'sm', 'cAv');
+  $('cName').textContent = current.nombre;
+  renderHead(); renderMsgs(); renderList();
+  if (current.tipo === 'socio' && sala()) sala().seleccionar(id);
+  setTimeout(() => { window.focus(); $('input').focus(); }, 120);
+}
+function renderHead() {
+  if (!current) return;
+  const st = state[current.id];
+  $('cSub').textContent = st.busy ? (st.status || 'escribiendo…') : current.sub;
+  $('cSub').className = st.busy ? 'busy' : '';
+  $('stop').classList.toggle('on', st.busy);
+}
+$('back').onclick = () => { current = null; stopSpeech(); $('vChat').classList.remove('on'); $('vList').classList.add('on'); renderList(); };
+
+function renderMsgs() {
+  const st = state[current.id];
+  let html = '', lastDay = '';
+  st.hist.forEach((m, i) => {
+    const day = (m.hora || '').slice(0, 10);
+    if (day && day !== lastDay) { lastDay = day; html += `<div class="day">${new Date(m.hora).toLocaleDateString('es-ES', { weekday:'short', day:'numeric', month:'short' })}</div>`; }
+    if (m.error) { html += `<div class="error">${esc(m.texto)}${m.error === 'login' ? '<br><button class="mini" onclick="login()">Iniciar sesión en Claude</button>' : ''}</div>`; return; }
+    const me = m.de === 'yo';
+    const atts = (m.adjuntos || []).map(a => /\.(png|jpe?g|gif|webp)$/i.test(a.nombre || '')
+      ? `<a class="att" href="${a.url}" target="_blank"><img src="${a.url}" alt="${esc(a.nombre)}"></a>`
+      : `<a class="att file" href="${a.url}" target="_blank">📄 ${esc(a.nombre)}</a>`).join('');
+    html += `<div class="msg ${me ? 'me' : 'them'}">${atts}${m.texto ? md(m.texto) : ''}
+      <div class="foot"><span>${hora(m.hora)}</span><button class="spk" data-i="${i}" title="Escuchar">${SPK}</button></div></div>`;
+  });
+  html += `<div class="typing ${st.busy ? 'on' : ''}" id="typing"><span class="dots"><span></span><span></span><span></span></span> <span id="tStatus">${esc(st.status || '')}</span></div>`;
+  $('msgs').innerHTML = html;
+  $('msgs').querySelectorAll('.spk').forEach(b => b.onclick = () => speak(st.hist[+b.dataset.i], b));
+  $('msgs').querySelectorAll('a.ruta').forEach(a => a.onclick = () => api('abrir?ruta=' + encodeURIComponent(a.dataset.ruta.replace(/&amp;/g, '&')), { method:'POST' }));
+  $('msgs').scrollTop = $('msgs').scrollHeight;
+}
+const SPK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
+
+// Markdown mínimo y seguro
+function md(src) {
+  const lines = esc(src).split('\n'); let out = '', list = null, table = [];
+  const inline = s => s.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+    .replace(/`([^`]+)`/g, (_, c) => /[\\/].+\.\w{2,5}$|^Resultado de Reuniones/.test(c) ? `<a class="ruta" data-ruta="${c}" title="Abrir en la carpeta">📂 ${c}</a>` : `<code>${c}</code>`).replace(/(^|\W)_(.+?)_(?=\W|$)/g, '$1<i>$2</i>');
+  const flushList = () => { if (list) { out += `</${list}>`; list = null; } };
+  const flushTable = () => { if (table.length) {
+    out += '<table>' + table.filter(r => !/^\s*\|?[\s:\-|]+\|?\s*$/.test(r)).map((r, i) => '<tr>' + r.replace(/^\s*\||\|\s*$/g, '').split('|').map(c => i ? `<td>${inline(c.trim())}</td>` : `<th>${inline(c.trim())}</th>`).join('') + '</tr>').join('') + '</table>';
+    table = []; } };
+  for (const l of lines) {
+    if (/^\s*\|.*\|\s*$/.test(l)) { flushList(); table.push(l); continue; } else flushTable();
+    let m;
+    if ((m = l.match(/^\s*[-*•]\s+(.*)/))) { if (list !== 'ul') { flushList(); out += '<ul>'; list = 'ul'; } out += `<li>${inline(m[1])}</li>`; continue; }
+    if ((m = l.match(/^\s*\d+[.)]\s+(.*)/))) { if (list !== 'ol') { flushList(); out += '<ol>'; list = 'ol'; } out += `<li>${inline(m[1])}</li>`; continue; }
+    flushList();
+    if ((m = l.match(/^#{1,6}\s+(.*)/))) { out += `<h4>${inline(m[1])}</h4>`; continue; }
+    if (l.trim() === '' ) continue;
+    out += `<p>${inline(l)}</p>`;
+  }
+  flushList(); flushTable(); return out;
+}
+
+// ================= Escuchar (texto a voz) =================
+// Cada socio tiene su voz (voces en español de Windows) y, mientras suena, su robot habla y gesticula en la sala.
+let speaking = null, talkingId = null;
+const VOZ = {
+  klaus: { voces: /Pablo|Alvaro|Álvaro|Jorge|Raul|male/i, pitch: 0.75, rate: 0.98 },
+  marco: { voces: /Pablo|Alvaro|Álvaro|Jorge|Raul|male/i, pitch: 1.12, rate: 1.1 },
+  elena: { voces: /Helena|Elvira|Ximena|female/i, pitch: 0.95, rate: 1.0 },
+  lena:  { voces: /Laura|Dalia|Paloma|female/i, pitch: 1.05, rate: 1.02 },
+  sofia: { voces: /Helena|Elvira|Sabina|female/i, pitch: 1.2, rate: 1.05 },
+  ana:   { voces: /Laura|Dalia|Ximena|female/i, pitch: 0.88, rate: 1.0 },
+  presidente: { voces: /Pablo|Alvaro|Jorge|male/i, pitch: 1.0, rate: 1.05 },
+};
+function voiceFor(de) {
+  const vs = speechSynthesis.getVoices().filter(v => /^es/i.test(v.lang));
+  const cfg = VOZ[de] || {};
+  return (cfg.voces && vs.find(v => cfg.voces.test(v.name))) || vs.find(v => /es-ES/i.test(v.lang)) || vs[0];
+}
+function setTalking(id, on) {
+  const S = sala(); if (S && id && id !== 'presidente') S.hablar(id, on);
+  talkingId = on ? id : (talkingId === id ? null : talkingId);
+  const av = $('cAv'); if (av) av.classList.toggle('hablando', !!(on && current && (current.id === id || (current.jefe && current.jefe.id === id))));
+}
+function stopSpeech() {
+  speechSynthesis.cancel(); if (speaking) speaking.classList.remove('on'); speaking = null;
+  if (talkingId) setTalking(talkingId, false);
+  J.socios.forEach(s => { const S = sala(); if (S) S.hablar(s.id, false); });
+}
+// Trozos a leer: en la junta, cada "**Nombre:**" con la voz de ese socio
+function trozos(m) {
+  const txt = String(m.texto || '');
+  if (m.de === 'junta') {
+    const parts = txt.split(/\n(?=\*\*[^*]+:\*\*)/).map(p => {
+      const r = p.match(/^\*\*([^*]+?):\*\*\s*([\s\S]*)/);
+      const s = r && J.socios.find(x => x.nombre.split(' ')[0].toLowerCase() === r[1].trim().split(' ')[0].toLowerCase());
+      return { who: s ? s.id : null, text: r ? (s ? '' : r[1] + ': ') + r[2] : p };
+    });
+    return parts.filter(p => strip(p.text));
+  }
+  const who = m.de === 'yo' ? 'presidente' : (current && current.tipo === 'agente' && current.jefe ? current.jefe.id : m.de);
+  return [{ who, text: txt }];
+}
+function speak(m, btn) {
+  if (speaking === btn) { stopSpeech(); return; }
+  stopSpeech();
+  const cola = trozos(m);
+  if (!cola.length) cola.push({ who: null, text: 'Archivo adjunto' });
+  btn.classList.add('on'); speaking = btn;
+  cola.forEach((p, i) => {
+    const u = new SpeechSynthesisUtterance(strip(p.text).replace(/https?:\S+/g, '') || 'Archivo adjunto');
+    const cfg = VOZ[p.who] || {}, v = voiceFor(p.who);
+    if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'es-ES';
+    u.rate = cfg.rate || 1.03; u.pitch = cfg.pitch || 1;
+    u.onstart = () => setTalking(p.who, true);
+    u.onboundary = () => { const S = sala(); if (S && p.who) S.silaba(p.who); };
+    u.onend = u.onerror = () => {
+      if (speaking !== btn) return;                       // ya se paró
+      setTalking(p.who, false);
+      if (cola[i + 1]) setTalking(cola[i + 1].who, true);  // turno del siguiente socio
+      if (i === cola.length - 1) { btn.classList.remove('on'); speaking = null; }
+    };
+    speechSynthesis.speak(u);
+  });
+  setTalking(cola[0].who, true);   // empieza a gesticular ya (algunos navegadores no avisan del inicio)
+}
+speechSynthesis.onvoiceschanged = () => {};
+
+// ================= Adjuntar (+) =================
+$('plus').onclick = e => { e.stopPropagation(); $('menu').classList.toggle('on'); $('plus').classList.toggle('open'); };
+document.addEventListener('click', e => { if (!$('menu').contains(e.target)) { $('menu').classList.remove('on'); $('plus').classList.remove('open'); } });
+$('menu').querySelectorAll('div[data-k]').forEach(d => d.onclick = () => {
+  $('menu').classList.remove('on'); $('plus').classList.remove('open');
+  ({ img:$('fImg'), doc:$('fDoc'), any:$('fAny') })[d.dataset.k].click();
+});
+['fImg', 'fDoc', 'fAny'].forEach(id => $(id).onchange = async e => {
+  for (const f of e.target.files) {
+    const chip = { nombre:f.name, subiendo:true }; pending.push(chip); renderChips();
+    try {
+      const r = await api('subir?nombre=' + encodeURIComponent(f.name), { method:'POST', body:f });
+      Object.assign(chip, await r.json(), { subiendo:false });
+    } catch { pending = pending.filter(x => x !== chip); alert('No se pudo subir ' + f.name); }
+    renderChips();
+  }
+  e.target.value = '';
+});
+function renderChips() {
+  $('chips').innerHTML = pending.map((p, i) => `<div class="chip">${/\.(png|jpe?g|gif|webp)$/i.test(p.nombre) ? '🖼' : '📄'} <span>${esc(p.nombre)}</span>${p.subiendo ? '…' : `<i data-i="${i}">✕</i>`}</div>`).join('');
+  $('chips').querySelectorAll('i').forEach(x => x.onclick = () => { pending.splice(+x.dataset.i, 1); renderChips(); });
+  updateSend();
+}
+
+// ================= Enviar =================
+const input = $('input');
+function updateSend() { $('send').disabled = !(input.value.trim() || pending.some(p => !p.subiendo)) || pending.some(p => p.subiendo); }
+input.oninput = () => { input.style.height = 'auto'; input.style.height = Math.min(120, input.scrollHeight) + 'px'; updateSend(); };
+input.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (!$('send').disabled) send(); } };
+$('send').onclick = send;
+$('stop').onclick = () => { if (current) api('parar?c=' + current.id, { method:'POST' }); };
+
+async function send() {
+  const c = current, st = state[c.id];
+  if (st.busy) return;
+  const texto = input.value.trim();
+  const adjuntos = pending.filter(p => !p.subiendo).map(p => ({ ruta:p.ruta, url:p.url, nombre:p.nombre }));
+  input.value = ''; pending = []; renderChips(); input.oninput();
+  st.hist.push({ de:'yo', texto, hora:new Date().toISOString(), adjuntos });
+  setBusy(c, true, 'pensando…');
+  const S = sala(); const who = actores(c);
+  if (S) who.forEach(id => S.estado(id, 'pensando', c.tipo === 'junta' ? null : 'Pensando…'));
+  const toolNames = {};
+  try {
+    const r = await api('chat', { method:'POST', headers:{ 'Content-Type':'application/json' },
+      body: JSON.stringify({ c:c.id, texto: texto || '(Te envío estos archivos)', sistema:sistema(c), adjuntos }) });
+    const reader = r.body.getReader(); const dec = new TextDecoder(); let buf = '';
+    while (true) {
+      const { value, done } = await reader.read(); if (done) break;
+      buf += dec.decode(value, { stream:true });
+      let k; while ((k = buf.indexOf('\n')) >= 0) { const line = buf.slice(0, k).trim(); buf = buf.slice(k + 1); if (line) onEvent(c, JSON.parse(line), toolNames); }
+    }
+  } catch (e) { st.hist.push({ error:'red', texto:'Se perdió la conexión con la sala. ¿Está abierta la app Socios?' }); }
+  if (S) { who.forEach(id => S.estado(id, null)); S.limpiarAgentes(); }
+  setBusy(c, false, '');
+  if (current === c) renderMsgs(); else st.unread++;
+  renderList();
+}
+
+function setBusy(c, busy, status) {
+  const st = state[c.id]; st.busy = busy; st.status = status;
+  renderList(); if (current === c) { renderHead(); renderMsgs(); }
+}
+function setStatus(c, status) {
+  const st = state[c.id]; st.status = status;
+  if (current === c) { renderHead(); const t = $('tStatus'); if (t) t.textContent = status; }
+  renderList();
+}
+
+const base = p => String(p || '').split(/[\\/]/).pop();
+function onEvent(c, ev, toolNames) {
+  const S = sala(), who = actores(c), lead = who[0];
+  if (ev.type === 'socios') {
+    if (ev.error) { state[c.id].hist.push({ error:ev.error, texto:ev.texto }); if (ev.error === 'login') $('login').classList.add('on'); }
+    return;
+  }
+  if (ev.type === 'assistant' && ev.message && ev.message.content) {
+    for (const part of ev.message.content) {
+      if (part.type === 'tool_use') {
+        toolNames[part.id] = part;
+        const i = part.input || {};
+        let modo = 'pensando', txt = 'Trabajando…';
+        switch (part.name) {
+          case 'Read': modo = 'leyendo'; txt = 'Leyendo ' + base(i.file_path); break;
+          case 'Glob': case 'Grep': modo = 'leyendo'; txt = 'Buscando en la oficina…'; break;
+          case 'Write': modo = 'escribiendo'; txt = 'Escribiendo ' + base(i.file_path); break;
+          case 'Edit': modo = 'escribiendo'; txt = 'Editando ' + base(i.file_path); break;
+          case 'TodoWrite': txt = 'Organizando tareas…'; break;
+          case 'Skill': txt = 'Abriendo /' + (i.skill || i.command || 'skill'); break;
+          case 'Agent': case 'Task': {
+            const ag = Object.values(J.agentes).find(a => agentFile(a) === i.subagent_type);
+            txt = 'Encargando a ' + (ag ? ag.nombre : (i.subagent_type || 'un agente')) + (i.description ? ': ' + i.description : '');
+            if (S) S.agente(ag ? ag.jefe : lead, part.id, ag ? ag.nombre : (i.description || 'Agente'), true);
+            break; }
+        }
+        setStatus(c, txt);
+        if (S && c.tipo !== 'junta') S.estado(lead, modo, txt);
+        if (S && c.tipo === 'junta') S.estado(lead, modo, null);
+      } else if (part.type === 'text' && part.text && part.text.trim() && S) {
+        hablar(c, part.text, 5000);
+      }
+    }
+  }
+  if (ev.type === 'user' && ev.message && Array.isArray(ev.message.content)) {
+    for (const part of ev.message.content) if (part.type === 'tool_result' && toolNames[part.tool_use_id] && /Agent|Task/.test(toolNames[part.tool_use_id].name) && S) S.agente(null, part.tool_use_id, null, false);
+  }
+  if (ev.type === 'result') {
+    if (!ev.is_error) {
+      state[c.id].hist.push({ de:c.id, texto:ev.result, hora:new Date().toISOString() });
+      if (S) { hablar(c, ev.result, 9000); S.refrescarActas(); }
+      chime();
+    } else if (!/Not logged in/.test(ev.result || '')) {
+      state[c.id].hist.push({ error:'claude', texto:'Claude dio un error: ' + (ev.result || ev.subtype || 'desconocido') });
+    }
+  }
+}
+// Bocadillos en la sala: en el grupo, cada socio dice su parte
+function hablar(c, texto, ms) {
+  const S = sala(); if (!S) return;
+  if (c.tipo === 'junta') {
+    const parts = texto.split(/\n(?=\*\*[^*]+:\*\*)/);
+    parts.forEach((p, k) => { const m = p.match(/^\*\*([^*]+?):\*\*\s*([\s\S]*)/); if (!m) return;
+      const s = J.socios.find(x => x.nombre.toLowerCase() === m[1].trim().toLowerCase() || x.nombre.split(' ')[0].toLowerCase() === m[1].trim().split(' ')[0].toLowerCase());
+      if (s) setTimeout(() => S.decir(s.id, strip(m[2]), ms), k * 1800); });
+  } else S.decir(actores(c)[0], strip(texto), ms);
+}
+function chime() {
+  try { const a = new AudioContext(), t = a.currentTime;
+    [660, 880].forEach((f, i) => { const o = a.createOscillator(), g = a.createGain(); o.frequency.value = f; o.type = 'sine';
+      g.gain.setValueAtTime(0, t + i * .12); g.gain.linearRampToValueAtTime(.12, t + i * .12 + .02); g.gain.exponentialRampToValueAtTime(.001, t + i * .12 + .35);
+      o.connect(g).connect(a.destination); o.start(t + i * .12); o.stop(t + i * .12 + .4); }); } catch {}
+}
+
+// ================= Inicio =================
+// Aviso de sesión: se muestra hasta que Claude tenga la sesión iniciada, y se comprueba solo cada 8 s
+let vigilando = null;
+async function comprobarSesion() {
+  try {
+    const e = await (await api('estado')).json();
+    if (!e.claude) { $('login').innerHTML = 'No encuentro Claude Code en este PC. Abre la app de Claude una vez y vuelve a abrir Socios.'; $('login').classList.add('on'); return; }
+    $('login').classList.toggle('on', !e.sesion);
+    if (!e.sesion && !vigilando) vigilando = setInterval(comprobarSesion, 8000);
+    if (e.sesion && vigilando) { clearInterval(vigilando); vigilando = null; $('sub').textContent = 'Consejo de ' + NOMBRE + ' · conectado'; }
+  } catch {}
+}
+window.login = () => { api('login', { method:'POST' }); $('btnLogin').textContent = 'Esperando a que termines en el navegador…'; if (!vigilando) vigilando = setInterval(comprobarSesion, 8000); };
+$('btnLogin').onclick = login;
+$('btnDocs').onclick = () => api('abrir?ruta=' + encodeURIComponent('Resultado de Reuniones'), { method:'POST' });
+setInterval(() => { $('clock').textContent = new Date().toLocaleTimeString('es-ES', { hour:'2-digit', minute:'2-digit' }); }, 1000);
+setInterval(() => api('ping'), 10000);
+
+// ================= Bienvenida (primer arranque) =================
+function mostrarSetup(editar) {
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === 'vSetup'));
+  document.querySelector('.setup').classList.toggle('editar', !!editar);
+  $('setupTitulo').textContent = editar ? 'Datos de ' + NOMBRE : 'Bienvenido a tu oficina';
+  $('btnSetup').textContent = editar ? 'Guardar' : 'Abrir la oficina';
+  $('setupCaras').innerHTML = J.socios.map(s => `<img src="${s.cara}" alt="${esc(s.nombre)}" title="${esc(s.nombre)}">`).join('');
+  const f = $('fSetup');
+  if (editar) Object.keys(EMP).forEach(k => { if (f.elements[k]) f.elements[k].value = EMP[k] || ''; });
+  setTimeout(() => f.elements.nombre.focus(), 50);
+}
+$('btnEmpresa').onclick = () => mostrarSetup(true);
+$('btnSetupCancel').onclick = () => { document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === 'vList')); };
+$('fSetup').onsubmit = async e => {
+  e.preventDefault();
+  const datos = Object.fromEntries(new FormData($('fSetup')).entries());
+  if (!datos.nombre.trim()) return;
+  $('btnSetup').disabled = true; $('setupErr').textContent = '';
+  try {
+    const r = await api('configurar', { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(datos) });
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'No se pudo guardar');
+    if (!window.EMPRESA) sessionStorage.setItem('socios_recien', '1');
+    location.reload();
+  } catch (err) { $('setupErr').textContent = err.message + '. ¿Está abierta la app Socios?'; $('btnSetup').disabled = false; }
+};
+
+(async () => {
+  if (!TOKEN) { $('sub').textContent = 'Abre la sala desde el icono Socios del escritorio.'; }
+  $('sub').textContent = 'Consejo de ' + NOMBRE;
+  if (TOKEN && !window.EMPRESA) mostrarSetup(false);
+  await comprobarSesion();
+  await Promise.all(contacts.map(async c => { try { state[c.id].hist = await (await api('historial?c=' + c.id)).json(); } catch {} }));
+  renderList();
+  // Recién configurada: abre el grupo de la junta con un primer mensaje listo para enviar
+  if (sessionStorage.getItem('socios_recien')) {
+    sessionStorage.removeItem('socios_recien');
+    openChat('junta');
+    $('input').value = 'Acabo de abrir la oficina. Presentaos cada uno en una frase y decidme qué información o documentos necesitáis primero de mí.';
+    updateSend();
+  }
+})();
+renderList();
+</script>
+</body>
+</html>

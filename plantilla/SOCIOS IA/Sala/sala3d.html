@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sala de consejo 3D</title>
+<style>
+  :root { --ink:#2B2620; --muted:#8A8178; --line:#E7E0D6; --card:rgba(255,255,255,.92); }
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; overflow:hidden; font-family:"Segoe UI", system-ui, sans-serif; color:var(--ink);
+    background: radial-gradient(ellipse at 50% 40%, #FBF9F6 0%, #EFEBE5 100%); }
+  canvas { display:block; }
+  #top { position:fixed; top:18px; left:22px; pointer-events:none; }
+  #top h1 { margin:0; font-size:19px; font-weight:600; letter-spacing:.2px; }
+  #top p { margin:3px 0 0; font-size:13px; color:var(--muted); }
+  #top a { pointer-events:auto; color:var(--muted); }
+  #ficha { position:fixed; top:18px; right:18px; width:300px; max-height:calc(100% - 36px); overflow:auto;
+    background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px; backdrop-filter: blur(6px); }
+  #ficha h2 { margin:0 0 2px; font-size:17px; }
+  #ficha .cargo { color:var(--muted); font-size:13px; margin-bottom:12px; }
+  #ficha .dot { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:7px; vertical-align:middle; }
+  #ficha dl { margin:0 0 10px; font-size:13px; }
+  #ficha dt { color:var(--muted); margin-top:8px; }
+  #ficha dd { margin:2px 0 0; }
+  .agent { border:1px solid var(--line); border-radius:8px; padding:8px 10px; margin-top:8px; font-size:13px; background:#fff; }
+  .agent b { display:block; }
+  .tag { float:right; font-size:11px; padding:1px 7px; border-radius:10px; background:#F3EFEA; color:var(--muted); }
+  .tag.contratado { background:#DCFCE7; color:#166534; }
+  #labels { position:fixed; inset:0; pointer-events:none; }
+  .lbl { position:absolute; transform:translate(-50%,-100%); white-space:nowrap; pointer-events:auto; cursor:pointer;
+    background:rgba(255,255,255,.94); border:1px solid var(--line); border-radius:14px; padding:3px 10px 3px 8px;
+    font-size:12px; box-shadow:0 2px 6px rgba(60,45,30,.08); user-select:none; }
+  .lbl .dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:6px; }
+  .lbl.sel { border-color:var(--ink); }
+  #hint { position:fixed; bottom:14px; left:50%; transform:translateX(-50%); font-size:12px; color:var(--muted);
+    background:rgba(255,255,255,.7); padding:5px 12px; border-radius:12px; }
+  #loading { position:fixed; inset:0; display:grid; place-items:center; color:var(--muted); font-size:14px; }
+  #acciones { margin-top:10px; display:flex; gap:8px; pointer-events:auto; }
+  button { font:inherit; font-size:13px; border:1px solid var(--line); background:#fff; color:var(--ink);
+    border-radius:8px; padding:6px 12px; cursor:pointer; }
+  button:hover { border-color:#CFC6B9; }
+  button.primary { background:var(--ink); color:#fff; border-color:var(--ink); }
+  .back { font-size:12px; color:var(--muted); cursor:pointer; margin-bottom:10px; display:inline-block; }
+  .junta { border:1px solid var(--line); border-radius:8px; padding:9px 11px; margin-top:8px; font-size:13px; background:#fff; cursor:pointer; }
+  .junta:hover { border-color:#CFC6B9; }
+  .junta small, .muted { color:var(--muted); }
+  .prop { border:1px solid var(--line); border-radius:8px; padding:7px 10px; margin-top:6px; font-size:13px; background:#fff; cursor:pointer; }
+  .prop.on { border-color:var(--ink); }
+  .res { float:right; font-size:11px; padding:1px 7px; border-radius:10px; background:#F3EFEA; color:var(--muted); }
+  .res.aprobada { background:#DCFCE7; color:#166534; } .res.rechazada { background:#FEE2E2; color:#991B1B; } .res.aplazada { background:#FEF3C7; color:#92400E; }
+  .acc { font-size:13px; margin-top:6px; } .acc.hecha { color:var(--muted); text-decoration:line-through; }
+  h3 { font-size:13px; color:var(--muted); font-weight:500; margin:14px 0 2px; }
+  textarea { width:100%; min-height:80px; font:inherit; font-size:13px; border:1px solid var(--line); border-radius:8px; padding:8px; resize:vertical; }
+  code.cmd { display:block; background:#F5F1EB; border-radius:6px; padding:8px; font-size:12px; margin:8px 0; word-break:break-word; }
+  .vote { display:inline-block; margin-left:6px; font-weight:600; }
+  .lbl .face { width:22px; height:22px; border-radius:50%; object-fit:cover; background:#1B191E; border:2px solid; margin:-3px 6px -3px -6px; vertical-align:middle; }
+  #ficha .avatar { position:relative; height:270px; margin:-6px -6px 10px; border-radius:12px; overflow:hidden; background:#1B191E;
+    box-shadow: inset 0 -3px 0 var(--c); }
+  #ficha .avatar img { position:absolute; left:50%; top:0; transform:translateX(-50%); height:100%; width:auto; max-width:none; }
+  #ficha .avatar.hablando img { animation: respira 1.2s ease-in-out infinite; }
+  @keyframes respira { 50% { transform: translateX(-50%) scale(1.025); } }
+  #ficha .eleccion { font-size:13px; font-style:italic; color:#5B534A; margin:-4px 0 10px; line-height:1.4; }
+  .bub { position:absolute; transform:translate(-50%, calc(-100% - 30px)); pointer-events:none; max-width:230px; white-space:normal;
+    background:#fff; border:1px solid var(--line); border-radius:14px; padding:7px 10px; font-size:12px; line-height:1.35;
+    box-shadow:0 6px 16px rgba(60,45,30,.14); opacity:0; transition:opacity .25s; z-index:3; }
+  .bub.on { opacity:1; }
+  .bub::after { content:''; position:absolute; left:50%; bottom:-6px; width:10px; height:10px; background:#fff; border-right:1px solid var(--line); border-bottom:1px solid var(--line); transform:translateX(-50%) rotate(45deg); }
+  .bub.status { background:#2B2620; color:#F6F0E6; border-color:#2B2620; font-size:11.5px; border-radius:12px; padding:5px 9px; }
+  .bub.status::after { background:#2B2620; border-color:#2B2620; }
+  .bub .dots span { display:inline-block; width:5px; height:5px; margin-right:3px; border-radius:50%; background:currentColor; opacity:.6; animation: bb 1.2s infinite; }
+  .bub .dots span:nth-child(2) { animation-delay:.15s } .bub .dots span:nth-child(3) { animation-delay:.3s }
+  @keyframes bb { 30% { transform:translateY(-3px); opacity:1; } }
+  .lbl.ag { font-size:11px; padding:2px 8px; opacity:.95; border-style:dashed; }
+  .vote.si { color:#15803D; } .vote.no { color:#B91C1C; } .vote.abs { color:#9CA3AF; } .vote.aus { color:#C4BDB3; font-weight:400; }
+  @media (max-width: 760px) {
+    #ficha { top:auto; bottom:44px; left:12px; right:12px; width:auto; max-height:38%; }
+  }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="loading">Cargando la sala…</div>
+<div id="labels"></div>
+<div id="top">
+  <h1 id="titulo">Sala de consejo</h1>
+  <p id="resumen"></p>
+  <p><a href="plano.html">Ver plano 2D</a></p>
+  <div id="acciones">
+    <button id="btnJuntas">Juntas</button>
+    <button id="btnConvocar" class="primary">Convocar junta</button>
+  </div>
+</div>
+<aside id="ficha"></aside>
+<div id="hint">Arrastra para girar · rueda para acercar · clic en un socio</div>
+
+<script src="../empresa.js"></script>
+<script src="../junta.js"></script>
+<script src="../actas.js"></script>
+<script>
+  setTimeout(() => { const l = document.getElementById('loading');
+    if (l) l.textContent = 'No se pudo cargar el motor 3D. La sala necesita conexión a internet al abrirse.'; }, 10000);
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const J = window.JUNTA;
+const EMPRESA_NOMBRE = (window.EMPRESA && window.EMPRESA.nombre) || 'Tu empresa';
+document.getElementById('titulo').textContent = 'Sala de consejo · ' + EMPRESA_NOMBRE;
+document.title = 'Sala de consejo 3D · ' + EMPRESA_NOMBRE;
+const APP = new URLSearchParams(location.search).has('app');   // dentro de la app Socios (Socios.exe)
+if (APP) {
+  document.querySelector('#top a[href="plano.html"]').parentElement.remove();
+  document.getElementById('hint').textContent = 'Arrastra para girar · rueda para acercar · clic en un socio para hablar con él';
+}
+const people = [J.presidente, ...J.socios].sort((a, b) => a.asiento - b.asiento);
+const nAg = Object.keys(J.agentes).length;
+const nCont = Object.values(J.agentes).filter(a => a.estado === 'contratado').length;
+document.getElementById('resumen').textContent =
+  `${J.socios.length} socios · ${nAg} agentes (${nCont} contratados) · ` +
+  `${(window.ACTAS || []).flatMap(a => a.acciones || []).filter(a => a.estado !== 'hecha').length} acciones abiertas`;
+
+// ---------- Escena ----------
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+document.body.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 100);
+camera.position.set(10, 10.5, 10);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 1.1, 0);
+controls.enableDamping = true;
+controls.enablePan = false;
+controls.minAzimuthAngle = 0.05;
+controls.maxAzimuthAngle = Math.PI / 2 - 0.05;
+controls.minPolarAngle = 0.55;
+controls.maxPolarAngle = 1.2;
+controls.minZoom = 0.8;
+controls.maxZoom = 2.6;
+
+// Luz: cielo cálido + sol entrando por el ventanal
+scene.add(new THREE.HemisphereLight(0xFFF8EE, 0xE2D6C6, 2.1));
+const sun = new THREE.DirectionalLight(0xFFE6C4, 2.6);
+sun.position.set(-11, 9, 3);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 1, far: 30 });
+sun.shadow.bias = -0.0004;
+sun.shadow.normalBias = 0.02;
+scene.add(sun);
+const fill = new THREE.DirectionalLight(0xFFFFFF, 0.5);
+fill.position.set(6, 8, 8);
+scene.add(fill);
+
+const mat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, metalness: 0, ...o });
+const M = {
+  wall: mat(0xF2ECE4), slab: mat(0xE7DED2), floor: mat(0xEFE7DC, { roughness: 0.7 }),
+  slat: mat(0xEDE5DA), table: mat(0xF4EFE8, { roughness: 0.55 }), chair: mat(0xEEE6D9, { roughness: 0.95 }),
+  chairBase: mat(0xF3EFE9, { roughness: 0.5 }), rug: mat(0xE3D4BE, { roughness: 1 }), pot: mat(0xEEE7DD),
+  leaf: mat(0x6F8C4F), trunk: mat(0x8A6B47), dark: mat(0x3B3936, { roughness: 0.4 }),
+  curtain: mat(0xFFFBF4, { transparent: true, opacity: 0.72, side: THREE.DoubleSide, emissive: 0xFFF3E0, emissiveIntensity: 0.25 }),
+  glass: mat(0xDDEBE3, { transparent: true, opacity: 0.18, roughness: 0.1 }),
+  skin: mat(0xE9C9A8, { roughness: 0.8 }), alu: mat(0xC9CBCE, { roughness: 0.35, metalness: 0.4 }),
+};
+
+function box(w, h, d, m, x, y, z, parent = scene, shadow = true) {
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+  mesh.position.set(x, y, z);
+  mesh.castShadow = shadow; mesh.receiveShadow = true;
+  parent.add(mesh); return mesh;
+}
+function canvasTex(w, h, draw) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
+// ---------- Habitación ----------
+const S = 3.5, H = 3.2, T = 0.16;           // medio lado, altura, grosor de pared
+box(2*S + T, 0.4, 2*S + T, M.slab, -T/2, -0.2, -T/2);           // losa
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(2*S, 2*S), M.floor);
+floor.rotation.x = -Math.PI/2; floor.position.y = 0.002; floor.receiveShadow = true; scene.add(floor);
+
+// Pared izquierda (x = -S) con ventanal de z = -2.1 a 3.1
+const wx = -S - T/2, w0 = -2.1, w1 = 3.1, wt = 2.95;
+box(T, H, (w0 - (-S - T)), M.wall, wx, H/2, (-S - T + w0)/2);    // tramo junto a la esquina
+box(T, H, S - w1, M.wall, wx, H/2, (w1 + S)/2);                  // tramo delantero
+box(T, H - wt, w1 - w0, M.wall, wx, (H + wt)/2, (w0 + w1)/2);    // dintel
+box(T, 0.06, w1 - w0, M.wall, wx, 0.03, (w0 + w1)/2);            // alféizar
+
+// Vista exterior (árbol) y cristal
+const view = canvasTex(1024, 600, (g, w, h) => {
+  const sky = g.createLinearGradient(0, 0, 0, h);
+  sky.addColorStop(0, '#F4F1E6'); sky.addColorStop(1, '#E4EBD9');
+  g.fillStyle = sky; g.fillRect(0, 0, w, h);
+  const greens = ['#9DB27A', '#B6C68F', '#87A065', '#C9D3A4', '#A8BB83'];
+  for (let i = 0; i < 260; i++) {
+    g.globalAlpha = 0.35 + Math.random() * 0.4;
+    g.fillStyle = greens[i % greens.length];
+    const x = Math.random() * w, y = h * 0.05 + Math.random() * h * 0.75;
+    g.beginPath(); g.ellipse(x, y, 20 + Math.random()*45, 14 + Math.random()*30, Math.random()*3, 0, 7); g.fill();
+  }
+  g.globalAlpha = 0.8; g.strokeStyle = '#7B6A55'; g.lineWidth = 9;
+  g.beginPath(); g.moveTo(w*0.45, h); g.bezierCurveTo(w*0.47, h*0.7, w*0.40, h*0.5, w*0.43, h*0.25); g.stroke();
+});
+const outside = new THREE.Mesh(new THREE.PlaneGeometry(w1 - w0 + 0.3, wt), new THREE.MeshBasicMaterial({ map: view }));
+outside.rotation.y = Math.PI/2; outside.position.set(-S - T - 0.25, wt/2, (w0 + w1)/2); scene.add(outside);
+const glass = new THREE.Mesh(new THREE.PlaneGeometry(w1 - w0, wt), M.glass);
+glass.rotation.y = Math.PI/2; glass.position.set(wx, wt/2, (w0 + w1)/2); scene.add(glass);
+
+// Cortinas: pliegues finos; las rendijas dejan pasar rayas de sol al suelo
+for (let z = w0 + 0.05, i = 0; z < w1 - 0.02; z += 0.085, i++) {
+  const c = box(0.025, wt - 0.08, 0.07, M.curtain, -S + 0.17 + (i % 2) * 0.045, (wt - 0.08)/2 + 0.04, z);
+  c.receiveShadow = false;
+}
+box(0.04, 0.04, w1 - w0, M.alu, -S + 0.2, wt - 0.02, (w0 + w1)/2);    // riel
+
+// Pared del fondo (z = -S) con listones, TV y mueble flotante
+box(2*S + T, H, T, M.wall, -T/2, H/2, -S - T/2);
+for (let x = -1.7; x < S - 0.05; x += 0.11) box(0.05, H - 0.02, 0.05, M.slat, x, H/2, -S + 0.03);
+box(2.1, 1.2, 0.06, M.dark, 1.35, 1.95, -S + 0.11);
+// La TV muestra la última junta del índice de actas
+let ACTAS = window.ACTAS || [];
+function wrap(g, text, x, y, maxW, lh, maxLines) {
+  const words = text.split(' '); let line = '', n = 0;
+  for (const w of words) {
+    const t = line ? line + ' ' + w : w;
+    if (g.measureText(t).width > maxW && line) {
+      if (++n === maxLines) { g.fillText(line + '…', x, y); return y + lh; }
+      g.fillText(line, x, y); y += lh; line = w;
+    } else line = t;
+  }
+  if (line) { g.fillText(line, x, y); y += lh; }
+  return y;
+}
+const drawTV = (g, w, h) => {
+  const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#3D3A36'); gr.addColorStop(1, '#2A2825');
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  const last = ACTAS[0];
+  if (!last) {
+    g.fillStyle = '#F1E9DD'; g.textAlign = 'center';
+    g.font = '300 120px Segoe UI, sans-serif'; g.fillText(EMPRESA_NOMBRE, w/2, h/2 - 10);
+    g.font = '400 38px Segoe UI, sans-serif'; g.fillStyle = '#BDB2A3'; g.fillText('Junta de socios', w/2, h/2 + 60);
+    return;
+  }
+  const abiertas = ACTAS.flatMap(a => a.acciones || []).filter(a => a.estado !== 'hecha').length;
+  g.textAlign = 'left';
+  g.fillStyle = '#BDB2A3'; g.font = '400 30px Segoe UI, sans-serif';
+  g.fillText(`${EMPRESA_NOMBRE} · Última junta · ${last.fecha.split('-').reverse().join('/')}`, 64, 82);
+  g.fillStyle = '#F6F0E6'; g.font = '600 52px Segoe UI, sans-serif';
+  let y = wrap(g, last.titulo, 64, 160, w - 128, 62, 2);
+  g.fillStyle = '#D9CFC1'; g.font = '400 32px Segoe UI, sans-serif';
+  wrap(g, last.resumen || '', 64, y + 20, w - 128, 44, 4);
+  g.fillStyle = '#E8B86B'; g.font = '500 30px Segoe UI, sans-serif';
+  g.fillText(`${abiertas} acciones abiertas`, 64, h - 50);
+};
+const tv = canvasTex(1024, 576, drawTV);
+const screen = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 1.1), new THREE.MeshBasicMaterial({ map: tv }));
+screen.position.set(1.35, 1.95, -S + 0.145); scene.add(screen);
+const cred = new THREE.Mesh(new RoundedBoxGeometry(3.0, 0.42, 0.42, 3, 0.03), mat(0xF1EAE1));
+cred.position.set(1.35, 0.78, -S + 0.25); cred.castShadow = cred.receiveShadow = true; scene.add(cred);
+for (let i = 1; i < 4; i++) box(0.008, 0.36, 0.01, mat(0xE2D9CC), 1.35 - 1.5 + i * 0.75, 0.78, -S + 0.465, scene, false);
+
+// Planta en la esquina
+const pot = new THREE.Mesh(new THREE.LatheGeometry([
+  new THREE.Vector2(0.0, 0), new THREE.Vector2(0.17, 0), new THREE.Vector2(0.26, 0.18),
+  new THREE.Vector2(0.27, 0.36), new THREE.Vector2(0.22, 0.58), new THREE.Vector2(0.2, 0.6)], 32), M.pot);
+pot.position.set(-2.85, 0, -2.85); pot.castShadow = pot.receiveShadow = true; scene.add(pot);
+const plant = new THREE.Group(); plant.position.set(-2.85, 0.58, -2.85); scene.add(plant);
+const leafGeo = new THREE.SphereGeometry(1, 8, 6);
+for (let b = 0; b < 4; b++) {
+  const ang = b * 1.6 + 0.3, lean = 0.12 + b * 0.04;
+  const top = new THREE.Vector3(Math.cos(ang) * lean * 3, 1.6 + b * 0.18, Math.sin(ang) * lean * 3);
+  const st = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.02, top.length(), 6), M.trunk);
+  st.position.copy(top).multiplyScalar(0.5);
+  st.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), top.clone().normalize());
+  st.castShadow = true; plant.add(st);
+  for (let k = 0; k < 70; k++) {
+    const t = 0.35 + Math.random() * 0.7;
+    const p = top.clone().multiplyScalar(Math.min(t, 1)).add(new THREE.Vector3((Math.random()-.5)*.55, (Math.random()-.3)*.35, (Math.random()-.5)*.55));
+    const leaf = new THREE.Mesh(leafGeo, M.leaf);
+    leaf.scale.set(0.035, 0.012, 0.15);
+    leaf.position.copy(p);
+    leaf.rotation.set(Math.random()*1.2 - .6, Math.random()*6.3, Math.random()*1.2 - .6);
+    leaf.castShadow = true; plant.add(leaf);
+  }
+}
+
+// Alfombra redonda
+const rugTex = canvasTex(512, 512, (g, w, h) => {
+  g.fillStyle = '#E4D5BF'; g.fillRect(0, 0, w, h);
+  g.strokeStyle = 'rgba(160,135,105,.10)'; g.lineWidth = 2;
+  for (let i = -w; i < w * 2; i += 14) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + h, h); g.stroke(); g.beginPath(); g.moveTo(i, h); g.lineTo(i + h, 0); g.stroke(); }
+});
+rugTex.wrapS = rugTex.wrapT = THREE.RepeatWrapping; rugTex.repeat.set(3, 3);
+const rug = new THREE.Mesh(new THREE.CylinderGeometry(2.75, 2.75, 0.02, 96), mat(0xFFFFFF, { map: rugTex, roughness: 1 }));
+rug.position.y = 0.012; rug.receiveShadow = true; scene.add(rug);
+
+// Mesa redonda de pie central
+const TH = 0.75, TR = 1.15;
+const top = new THREE.Mesh(new THREE.CylinderGeometry(TR, TR - 0.02, 0.06, 96), M.table);
+top.position.y = TH; top.castShadow = top.receiveShadow = true; scene.add(top);
+const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.46, TH - 0.03, 48), M.table);
+ped.position.y = (TH - 0.03)/2; ped.castShadow = ped.receiveShadow = true; scene.add(ped);
+
+// Portátil y bandeja
+const lap = new THREE.Group(); lap.position.set(-0.25, TH + 0.03, 0.2); lap.rotation.y = 0.5; scene.add(lap);
+const lb = new THREE.Mesh(new RoundedBoxGeometry(0.34, 0.016, 0.24, 2, 0.006), M.alu); lb.castShadow = true; lap.add(lb);
+const hinge = new THREE.Group(); hinge.position.set(0, 0.008, -0.12); hinge.rotation.x = -0.32; lap.add(hinge);
+const ls = new THREE.Mesh(new RoundedBoxGeometry(0.34, 0.23, 0.01, 2, 0.004), M.alu); ls.position.y = 0.115; ls.castShadow = true; hinge.add(ls);
+const lscr = new THREE.Mesh(new THREE.PlaneGeometry(0.31, 0.2), mat(0x55534F, { roughness: 0.3 })); lscr.position.set(0, 0.115, 0.006); hinge.add(lscr);
+const tray = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.014, 10, 48), M.table);
+tray.rotation.x = Math.PI/2; tray.position.set(0.35, TH + 0.045, -0.15); tray.castShadow = true; scene.add(tray);
+const trayB = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.01, 48), M.table);
+trayB.position.set(0.35, TH + 0.035, -0.15); scene.add(trayB);
+
+// ---------- Silla ----------
+function makeChair() {
+  const g = new THREE.Group();
+  const seat = new THREE.Mesh(new RoundedBoxGeometry(0.56, 0.12, 0.52, 4, 0.05), M.chair);
+  seat.position.y = 0.48; g.add(seat);
+  const shell = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.29, 0.4, 32, 1, true, Math.PI * 0.32, Math.PI * 1.36), mat(0xEEE6D9, { roughness: 0.95, side: THREE.DoubleSide }));
+  shell.position.set(0, 0.73, -0.03); g.add(shell);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.33, 0.035, 8, 32, Math.PI * 1.36), M.chair);
+  rim.rotation.set(-Math.PI/2, 0, Math.PI * 0.32 - Math.PI/2);   // mismo arco que el respaldo
+  rim.position.set(0, 0.93, -0.03); g.add(rim);
+  const col = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.32, 12), M.chairBase); col.position.y = 0.26; g.add(col);
+  for (let i = 0; i < 5; i++) {
+    const a = i / 5 * Math.PI * 2;
+    const leg = box(0.05, 0.035, 0.3, M.chairBase, Math.sin(a) * 0.15, 0.09, Math.cos(a) * 0.15, g);
+    leg.rotation.y = a;
+    const cast = new THREE.Mesh(new THREE.SphereGeometry(0.03, 10, 8), mat(0xBDB6AC)); cast.position.set(Math.sin(a) * 0.3, 0.035, Math.cos(a) * 0.3); g.add(cast);
+  }
+  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  return g;
+}
+
+// ---------- Brazo articulado: hombro → codo (giro) → codo (flexión) → antebrazo ----------
+// Pose de un brazo: { x, z } en el hombro, y = giro del antebrazo, bx/bz = flexión del codo.
+function makeArm(s, mUpper, mFore, mHand, r = 0.045) {
+  const sh = new THREE.Group(); sh.position.set(s * 0.21, 0.98, -0.04);
+  const up = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 0.85, 0.24, 10), mUpper); up.position.y = -0.12; sh.add(up);
+  const yawG = new THREE.Group(); yawG.position.y = -0.24; sh.add(yawG);
+  const bendG = new THREE.Group(); yawG.add(bendG);
+  const elbow = new THREE.Mesh(new THREE.SphereGeometry(r * 1.05, 10, 8), mHand); bendG.add(elbow);
+  const fore = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.85, r * 0.7, 0.22, 10), mFore); fore.position.y = -0.11; bendG.add(fore);
+  const hand = new THREE.Mesh(new RoundedBoxGeometry(0.07, 0.08, 0.035, 2, 0.012), mHand); hand.position.y = -0.25; bendG.add(hand);
+  return { s, sh, yawG, bendG, hand };
+}
+function setArm(a, p, t = 1) {
+  const L = (o, k, v) => o[k] += (v - o[k]) * t;
+  L(a.sh.rotation, 'x', p.x || 0); L(a.sh.rotation, 'z', p.z || 0);
+  L(a.yawG.rotation, 'y', p.y || 0); L(a.bendG.rotation, 'x', p.bx || 0); L(a.bendG.rotation, 'z', p.bz || 0);
+}
+// Poses sentadas, inspiradas en la imagen ancla (s = -1 brazo izquierdo, +1 derecho)
+const POSES = {
+  normal:          s => ({ x: -0.5, bx: -0.9 }),
+  brazos_cruzados: s => ({ x: -0.12, z: s * 0.1, y: -s * 1.25, bx: s < 0 ? -1.45 : -1.62 }),
+  manos_cadera:    s => ({ z: s * 0.62, bz: -s * 1.15 }),
+  manos_juntas:    s => ({ x: -0.32, y: -s * 0.72, bx: -1.15 }),
+  maletin:         s => s < 0 ? { z: s * 0.32 } : { x: -0.5, bx: -0.9 },
+  saludo:          s => s > 0 ? { z: 1.25, bz: 1.55 } : { x: -0.5, bx: -0.9 },
+  tablet:          s => ({ x: -0.45, y: -s * 0.42, bx: -1.15 }),
+};
+const WORK = {
+  escribiendo: s => ({ x: -1.0, y: -s * 0.15, bx: -0.55 }),
+  leyendo:     s => ({ x: -0.75, y: -s * 0.5, bx: -1.35 }),
+};
+
+// ---------- El presidente: figura humana sencilla ----------
+function makePerson(p) {
+  const g = new THREE.Group();
+  const top = mat(p.color, { roughness: 0.7 });
+  const pants = mat(0x4A453F, { roughness: 0.9 });
+  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.15, 0.3, 6, 16), top); torso.position.set(0, 0.86, -0.07); g.add(torso);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.12, 20, 16), M.skin); head.position.set(0, 1.24, -0.05); g.add(head);
+  const arms = [];
+  for (const s of [-1, 1]) {
+    const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.07, 0.3, 4, 10), pants);
+    thigh.rotation.x = Math.PI/2; thigh.position.set(s * 0.09, 0.6, 0.1); g.add(thigh);
+    const shin = new THREE.Mesh(new THREE.CapsuleGeometry(0.06, 0.32, 4, 10), pants);
+    shin.position.set(s * 0.09, 0.36, 0.3); g.add(shin);
+    const a = makeArm(s, top, top, M.skin, 0.05); g.add(a.sh); arms.push(a);
+  }
+  arms.forEach(a => setArm(a, POSES.normal(a.s)));
+  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.userData.person = p; } });
+  g.userData.parts = { torso, head, arms, pose: 'normal' };
+  return g;
+}
+
+// ---------- Los socios: robots de metal (imagen ancla Sala/referencias/ancla_avatares.webp) ----------
+// El metal necesita algo que reflejar: un entorno de estudio solo para los robots (el resto de la sala no cambia)
+const ENV = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+const metal = (color, o) => mat(color, { envMap: ENV, envMapIntensity: 1.1, ...o });
+const RM = {
+  steel: metal(0xC9CCD1, { metalness: 0.95, roughness: 0.22 }),     // cromo pulido, como la nueva imagen ancla
+  worn:  metal(0x9A9B9E, { metalness: 0.9, roughness: 0.38 }),
+  dark:  metal(0x2C2D31, { metalness: 0.85, roughness: 0.35 }),
+  copper: metal(0xB86A3C, { metalness: 0.7, roughness: 0.55 }),
+  eye:   new THREE.MeshBasicMaterial({ color: 0xFF2A14 }),
+  scratch: new THREE.MeshBasicMaterial({ color: 0x7A1F1A }),
+};
+function makeRobot(p) {
+  const g = new THREE.Group();
+  const pose = p.pose || 'normal';
+  const plate = pose === 'manos_cadera' ? RM.copper : RM.steel;           // Sofía: placas de cobre
+  // Piernas (sentado)
+  for (const s of [-1, 1]) {
+    const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.045, 0.34, 10), RM.worn);
+    thigh.rotation.x = Math.PI/2; thigh.position.set(s * 0.09, 0.6, 0.1); g.add(thigh);
+    const knee = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), RM.dark); knee.position.set(s * 0.09, 0.6, 0.28); g.add(knee);
+    const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.04, 0.32, 10), RM.steel); shin.position.set(s * 0.09, 0.42, 0.3); g.add(shin);
+    box(0.08, 0.04, 0.16, RM.dark, s * 0.09, 0.27, 0.35, g);           // pie
+  }
+  // Pelvis, columna de discos y caja torácica
+  box(0.26, 0.09, 0.2, RM.dark, 0, 0.58, -0.06, g);
+  for (let i = 0; i < 4; i++) {
+    const d = new THREE.Mesh(new THREE.CylinderGeometry(0.075 - i * 0.004, 0.075 - i * 0.004, 0.035, 14), i % 2 ? RM.steel : RM.dark);
+    d.position.set(0, 0.65 + i * 0.05, -0.07); g.add(d);
+  }
+  const torso = new THREE.Group(); torso.position.set(0, 0.86, -0.07); g.add(torso);
+  const chest = new THREE.Mesh(new RoundedBoxGeometry(0.34, 0.24, 0.2, 3, 0.05), RM.worn); chest.position.y = 0.12; torso.add(chest);
+  const breast = new THREE.Mesh(new RoundedBoxGeometry(0.2, 0.14, 0.04, 2, 0.015), plate); breast.position.set(0, 0.14, 0.1); torso.add(breast);
+  for (let i = 0; i < 3; i++) box(0.3 - i * 0.03, 0.012, 0.02, RM.dark, 0, 0.04 - i * 0.035, 0.09, torso, false);   // costillas
+  const light = new THREE.Mesh(new THREE.CircleGeometry(0.022, 16), new THREE.MeshBasicMaterial({ color: p.color }));
+  light.position.set(0, 0.14, 0.121); torso.add(light);                 // luz del pecho con el color del socio
+  if (pose === 'saludo')                                                // Marco: arañazos en el pecho
+    for (let i = 0; i < 3; i++) { const sc = box(0.012, 0.13, 0.004, RM.scratch, -0.03 + i * 0.03, 0.14, 0.124, torso, false); sc.rotation.z = 0.5; }
+  // Hombreras
+  for (const s of [-1, 1]) {
+    const pad = new THREE.Mesh(new THREE.SphereGeometry(0.085, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2),
+      pose === 'tablet' && s < 0 ? mat(p.color, { metalness: 0.5, roughness: 0.35, emissive: p.color, emissiveIntensity: 0.25 }) : plate);   // Ana: hombrera cian
+    pad.position.set(s * 0.2, 0.235, 0); pad.scale.set(1.1, 0.8, 1); torso.add(pad);
+  }
+  // Cuello con cables y cráneo
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.035, 0.1, 10), RM.dark); neck.position.set(0, 1.12, -0.06); g.add(neck);
+  for (const s of [-1, 1]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.14, 6), RM.dark); c.position.set(s * 0.045, 1.12, -0.09); c.rotation.z = s * 0.2; g.add(c); }
+  const head = new THREE.Group(); head.position.set(0, 1.24, -0.05); g.add(head);
+  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.1, 22, 18), RM.steel); skull.scale.set(0.92, 1.05, 1); skull.position.y = 0.02; head.add(skull);
+  // Mandíbula con bisagra: se abre y se cierra al hablar
+  const jawG = new THREE.Group(); jawG.position.set(0, -0.04, -0.02); head.add(jawG);
+  const jaw = new THREE.Mesh(new RoundedBoxGeometry(0.12, 0.07, 0.1, 2, 0.02), RM.worn); jaw.position.set(0, -0.03, 0.045); jawG.add(jaw);
+  for (let i = -2; i <= 2; i++) box(0.012, 0.02, 0.01, mat(0xD9D4C7, { roughness: 0.4 }), i * 0.018, -0.005, 0.096, jawG, false);   // dientes de abajo
+  for (let i = -2; i <= 2; i++) box(0.012, 0.02, 0.01, mat(0xD9D4C7, { roughness: 0.4 }), i * 0.018, -0.03, 0.082, head, false);    // dientes de arriba
+  const eyeMat = RM.eye.clone();                                         // ojos propios: brillan más cuando habla
+  for (const s of [-1, 1]) {
+    const socket = new THREE.Mesh(new THREE.CircleGeometry(0.026, 14), RM.dark); socket.position.set(s * 0.038, 0.01, 0.088); head.add(socket);
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.014, 10, 8), eyeMat); eye.position.set(s * 0.038, 0.01, 0.092); head.add(eye);
+  }
+  // Brazos
+  const arms = [];
+  for (const s of [-1, 1]) { const a = makeArm(s, RM.steel, RM.worn, RM.dark, 0.042); g.add(a.sh); arms.push(a); }
+  arms.forEach(a => setArm(a, POSES[pose](a.s)));
+  // Objetos de la imagen ancla
+  let prop = null;
+  if (pose === 'tablet') {            // Ana: tablet delante del pecho
+    prop = new THREE.Group(); prop.position.set(0, 0.8, 0.2); prop.rotation.x = -0.55; g.add(prop);
+    box(0.28, 0.2, 0.014, metal(0x6A5648, { metalness: 0.6, roughness: 0.5 }), 0, 0, 0, prop);
+    const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.16), new THREE.MeshBasicMaterial({ color: 0x0E7490 })); scr.position.z = 0.008; scr.rotation.y = Math.PI; prop.add(scr);
+  }
+  if (pose === 'maletin') {           // Elena: maletín colgando de la mano izquierda
+    prop = new THREE.Group(); prop.position.y = -0.36; arms[0].bendG.add(prop);
+    box(0.08, 0.02, 0.02, RM.dark, 0, 0.1, 0, prop);
+    box(0.3, 0.22, 0.1, metal(0x7A4532, { metalness: 0.55, roughness: 0.6 }), 0, -0.02, 0, prop);
+    box(0.31, 0.02, 0.11, RM.dark, 0, 0.05, 0, prop);
+  }
+  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.userData.person = p; } });
+  g.userData.parts = { torso, head, arms, pose, prop, jaw: jawG, eyeMat };
+  return g;
+}
+
+// Agente de pie (aparece junto a su socio mientras trabaja): un robot pequeño con los ojos del color de su jefe
+function makeStanding(color) {
+  const g = new THREE.Group();
+  const shell = metal(0xC4C7CB, { metalness: 0.85, roughness: 0.32, transparent: true, opacity: 0.94 });
+  const torso = new THREE.Mesh(new RoundedBoxGeometry(0.26, 0.3, 0.16, 3, 0.05), shell); torso.position.y = 0.88; g.add(torso);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.09, 18, 14), shell); head.position.y = 1.16; g.add(head);
+  for (const s of [-1, 1]) {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.013, 8, 6), new THREE.MeshBasicMaterial({ color })); eye.position.set(s * 0.033, 1.17, 0.082); g.add(eye);
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.035, 0.6, 10), RM.dark); leg.position.set(s * 0.07, 0.38, 0); g.add(leg);
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.026, 0.3, 10), RM.dark); arm.position.set(s * 0.16, 0.84, 0.03); arm.rotation.z = s * 0.12; g.add(arm);
+  }
+  const lightC = new THREE.Mesh(new THREE.CircleGeometry(0.02, 12), new THREE.MeshBasicMaterial({ color })); lightC.position.set(0, 0.94, 0.082); g.add(lightC);
+  // Carpeta en la mano: está trabajando en un encargo
+  const folder = box(0.2, 0.26, 0.02, mat(0xF3E9D2), 0.0, 0.86, 0.16, g); folder.rotation.x = -0.3;
+  g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  return g;
+}
+
+// ---------- Sentar a la junta ----------
+const R = 1.68, labelsEl = document.getElementById('labels');
+const seats = [];
+people.forEach((p, i) => {
+  const a = Math.PI / 4 + i * (Math.PI * 2 / people.length);       // el presidente, de cara a la pantalla
+  const seat = new THREE.Group();
+  seat.position.set(Math.cos(a) * R, 0, Math.sin(a) * R);
+  seat.lookAt(0, 0, 0);
+  seat.add(makeChair());
+  const person = p.id === 'presidente' ? makePerson(p) : makeRobot(p);
+  seat.add(person);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.47, 48), new THREE.MeshBasicMaterial({ color: p.color, transparent: true, opacity: 0.85 }));
+  ring.rotation.x = -Math.PI/2; ring.position.y = 0.03; ring.visible = false; seat.add(ring);
+  const voteDisc = new THREE.Mesh(new THREE.CircleGeometry(0.4, 48), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55 }));
+  voteDisc.rotation.x = -Math.PI/2; voteDisc.position.y = 0.025; voteDisc.visible = false; seat.add(voteDisc);
+  scene.add(seat);
+  const lbl = document.createElement('div');
+  lbl.className = 'lbl';
+  lbl.innerHTML = (p.cara ? `<img class="face" src="${p.cara}" alt="" style="border-color:${p.color}">` : `<span class="dot" style="background:${p.color}"></span>`) + `${p.nombre}<span class="vote"></span>`;
+  lbl.addEventListener('click', () => select(p));
+  labelsEl.appendChild(lbl);
+  const bub = document.createElement('div'); bub.className = 'bub'; labelsEl.appendChild(bub);
+  seats.push({ p, seat, ring, voteDisc, lbl, bub, person, modo: null, bubTimer: 0, anchor: new THREE.Vector3() });
+});
+
+// ---------- Vida en la sala (API para la app Socios) ----------
+const seatOf = id => seats.find(s => s.p.id === id);
+const helpers = new Map();   // agentes trabajando: key -> { g, lbl, seat }
+function showBubble(s, html, cls, ms) {
+  clearTimeout(s.bubTimer);
+  s.bub.className = 'bub on ' + (cls || ''); s.bub.innerHTML = html;
+  if (ms) s.bubTimer = setTimeout(() => s.bub.classList.remove('on'), ms);
+}
+const escT = t => String(t || '').replace(/[&<>]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;' }[c]));
+window.SALA = {
+  // modo: 'pensando' | 'leyendo' | 'escribiendo' | null (en reposo)
+  estado(id, modo, texto) {
+    const s = seatOf(id); if (!s) return;
+    s.modo = modo;
+    if (modo && texto) showBubble(s, `<span class="dots"><span></span><span></span><span></span></span>${escT(texto)}`, 'status');
+    else if (modo) showBubble(s, '<span class="dots"><span></span><span></span><span></span></span>', 'status');
+    else if (s.bub.classList.contains('status')) s.bub.classList.remove('on');
+  },
+  decir(id, texto, ms = 7000) {
+    const s = seatOf(id); if (!s || !texto) return;
+    const t = texto.length > 180 ? texto.slice(0, 177).replace(/\s+\S*$/, '') + '…' : texto;
+    showBubble(s, escT(t), '', ms);
+    s.talkUntil = performance.now() + Math.min(ms, 1800 + t.length * 40);   // gesticula mientras aparece su bocadillo
+  },
+  // Mientras su voz suena por el altavoz del móvil
+  hablar(id, on) { const s = seatOf(id); if (s) { s.speaking = !!on; if (!on) s.talkUntil = 0; } },
+  // Cada palabra leída: un golpe de mandíbula
+  silaba(id) { const s = seatOf(id); if (s) s.syl = performance.now(); },
+  agente(idSocio, key, nombre, on) {
+    if (!on) { const h = helpers.get(key); if (h) { scene.remove(h.g); h.lbl.remove(); helpers.delete(key); } return; }
+    const s = seatOf(idSocio) || seats[1]; if (!s || helpers.has(key)) return;
+    const n = [...helpers.values()].filter(h => h.seat === s).length;
+    const g = makeStanding(s.p.color);
+    g.position.copy(s.seat.localToWorld(new THREE.Vector3(0.55 - n * 0.45, 0, -0.85)));
+    g.lookAt(0, 0, 0); g.scale.setScalar(0.01); scene.add(g);
+    const lbl = document.createElement('div'); lbl.className = 'lbl ag';
+    lbl.innerHTML = `<span class="dot" style="background:${s.p.color}"></span>${escT(nombre)}`; labelsEl.appendChild(lbl);
+    helpers.set(key, { g, lbl, seat: s, born: performance.now() });
+  },
+  limpiarAgentes() { for (const k of [...helpers.keys()]) this.agente(null, k, null, false); },
+  seleccionar(id) { const p = people.find(x => x.id === id); if (p) select(p, true); },
+  refrescarActas() {
+    const sc = document.createElement('script'); sc.src = '../actas.js?' + Date.now();
+    sc.onload = () => { ACTAS = window.ACTAS || []; drawTV(tv.image.getContext('2d'), tv.image.width, tv.image.height); tv.needsUpdate = true;
+      document.getElementById('btnJuntas').textContent = `Juntas (${ACTAS.length})`; sc.remove(); };
+    document.head.appendChild(sc);
+  },
+};
+
+// ---------- Votos en la sala ----------
+const VOTE = { si: ['✔', 0x22C55E], no: ['✖', 0xEF4444], abs: ['–', 0xA8A29E] };
+function showVotes(prop) {
+  for (const s of seats) {
+    const span = s.lbl.querySelector('.vote');
+    if (!prop || s.p.id === 'presidente') { span.textContent = ''; span.className = 'vote'; s.voteDisc.visible = false; continue; }
+    const v = prop.votos[s.p.id];
+    if (v && VOTE[v]) {
+      span.textContent = VOTE[v][0]; span.className = 'vote ' + v;
+      s.voteDisc.material.color.setHex(VOTE[v][1]); s.voteDisc.visible = true;
+    } else {
+      span.textContent = 'ausente'; span.className = 'vote aus'; s.voteDisc.visible = false;
+    }
+  }
+}
+
+// ---------- Ficha ----------
+const ficha = document.getElementById('ficha');
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
+const fmt = f => f && /^\d{4}-\d{2}-\d{2}$/.test(f) ? f.split('-').reverse().join('/') : esc(f);
+function who(id) {
+  const p = people.find(x => x.id === id); if (p) return p.nombre;
+  const a = J.agentes[id]; return a ? a.nombre : esc(id);
+}
+
+function listJuntas() {
+  seats.forEach(s => { s.ring.visible = false; s.lbl.classList.remove('sel'); });
+  showVotes(null);
+  ficha.innerHTML = `<h2>Juntas</h2><div class="cargo">${ACTAS.length} celebradas · la más reciente arriba</div>` +
+    (ACTAS.length ? ACTAS.map((a, i) => `
+      <div class="junta" data-i="${i}"><b>${esc(a.titulo)}</b>
+      <small>${fmt(a.fecha)} · ${a.tipo === 'mesa' ? 'mesa de asesores' : 'junta de socios'} · ${(a.propuestas || []).length} propuestas</small></div>`).join('')
+    : '<p class="muted">Aún no hay juntas.</p>');
+  ficha.querySelectorAll('.junta').forEach(el => el.onclick = () => showJunta(ACTAS[+el.dataset.i]));
+}
+
+function showJunta(a, pi = 0) {
+  seats.forEach(s => { s.ring.visible = false; s.lbl.classList.remove('sel'); });
+  const props = a.propuestas || [];
+  ficha.innerHTML = `
+    <span class="back">← Todas las juntas</span>
+    <h2>${esc(a.titulo)}</h2>
+    <div class="cargo">${fmt(a.fecha)} · <a href="../${encodeURI(a.archivo)}" target="_blank">abrir acta completa</a></div>
+    <p style="font-size:13px;margin:0">${esc(a.resumen)}</p>
+    <h3>Propuestas · toca una para ver los votos en la sala</h3>
+    ${props.map((p, i) => `<div class="prop ${i === pi ? 'on' : ''}" data-i="${i}"><span class="res ${p.resultado}">${esc(p.resultado)}</span>${esc(p.texto)}</div>`).join('')}
+    <h3>Acciones</h3>
+    ${(a.acciones || []).map(x => `<div class="acc ${x.estado}">${x.estado === 'hecha' ? '✔' : '○'} ${esc(x.que)} <span class="muted">· ${who(x.quien)}${x.plazo ? ' · ' + fmt(x.plazo) : ''}</span></div>`).join('') || '<p class="muted">Sin acciones.</p>'}`;
+  ficha.querySelector('.back').onclick = listJuntas;
+  ficha.querySelectorAll('.prop').forEach(el => el.onclick = () => showJunta(a, +el.dataset.i));
+  showVotes(props[pi]);
+}
+
+function convocar() {
+  seats.forEach(s => { s.ring.visible = false; s.lbl.classList.remove('sel'); });
+  showVotes(null);
+  ficha.innerHTML = `
+    <h2>Convocar junta</h2>
+    <div class="cargo">Escribe el tema. La junta se celebra en Claude Code, en la carpeta de tu oficina.</div>
+    <textarea id="tema" placeholder="Ej.: ¿Subimos el precio de nuestro producto principal un 10 %?"></textarea>
+    <div style="margin-top:8px"><button class="primary" id="copiar">Copiar convocatoria</button></div>
+    <code class="cmd" id="cmd">/junta …</code>
+    <p class="muted" style="font-size:12px">1. Copia la convocatoria · 2. Pégala en una sesión de Claude Code abierta en la carpeta de tu oficina · 3. Los socios debaten y votan, y tú decides · 4. Vuelve a abrir esta sala para ver el resultado en la TV.</p>`;
+  const tema = ficha.querySelector('#tema'), cmd = ficha.querySelector('#cmd');
+  tema.oninput = () => cmd.textContent = '/junta ' + (tema.value.trim() || '…');
+  ficha.querySelector('#copiar').onclick = async (e) => {
+    if (!tema.value.trim()) { tema.focus(); return; }
+    try { await navigator.clipboard.writeText(cmd.textContent); e.target.textContent = 'Copiada ✔'; }
+    catch { const r = document.createRange(); r.selectNodeContents(cmd); getSelection().removeAllRanges(); getSelection().addRange(r); e.target.textContent = 'Pulsa Ctrl+C'; }
+  };
+  tema.focus();
+}
+document.getElementById('btnJuntas').textContent = `Juntas (${ACTAS.length})`;
+document.getElementById('btnJuntas').onclick = listJuntas;
+document.getElementById('btnConvocar').onclick = () => APP && parent.SOCIOS ? parent.SOCIOS.convocar() : convocar();
+
+function select(p, silent) {
+  if (APP && !silent && p.id !== 'presidente' && parent.SOCIOS) parent.SOCIOS.abrirChat(p.id);
+  showVotes(null);
+  seats.forEach(s => { const on = s.p === p; s.ring.visible = on; s.lbl.classList.toggle('sel', on); });
+  const ag = (p.agentes || []).map(id => J.agentes[id]).filter(Boolean);
+  ficha.innerHTML = `
+    ${p.avatar ? `<div class="avatar" data-id="${p.id}" style="--c:${p.color}"><img src="${p.avatar}" alt="Avatar de ${p.nombre}"></div>` : ''}
+    <h2><span class="dot" style="background:${p.color}"></span>${p.nombre}</h2>
+    <div class="cargo">${p.cargo}</div>
+    ${p.eleccion ? `<div class="eleccion">«${p.eleccion}»</div>` : ''}
+    <dl>
+      ${p.area ? `<dt>Área</dt><dd>${p.area}</dd>` : ''}
+      ${p.personalidad ? `<dt>Carácter</dt><dd>${p.personalidad}</dd>` : ''}
+      ${p.voto ? `<dt>Voto</dt><dd>${p.voto}</dd>` : ''}
+    </dl>
+    ${ag.length ? `<dt style="color:var(--muted);font-size:13px">Agentes (${ag.length})</dt>` : ''}
+    ${ag.map(a => `<div class="agent"><span class="tag ${a.estado}">${a.estado}</span><b>${a.nombre}</b>${a.tarea}</div>`).join('')}`;
+}
+
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
+let down = null;
+renderer.domElement.addEventListener('pointerdown', e => down = [e.clientX, e.clientY]);
+renderer.domElement.addEventListener('pointerup', e => {
+  if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
+  ptr.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  ray.setFromCamera(ptr, camera);
+  const hit = ray.intersectObjects(seats.map(s => s.seat), true).find(h => h.object.userData.person);
+  if (hit) select(hit.object.userData.person);
+});
+
+// ---------- Encaje en pantalla ----------
+function fit() {
+  renderer.setSize(innerWidth, innerHeight);
+  const aspect = innerWidth / innerHeight;
+  const h = Math.max(4.9, 5.9 / aspect);
+  const off = innerWidth > 760 ? 340 / innerWidth * h * aspect : 0;   // deja sitio al panel de la derecha
+  Object.assign(camera, { left: -h * aspect + off, right: h * aspect + off, top: h, bottom: -h });
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize', fit);
+fit();
+controls.update();
+if (ACTAS.length) showJunta(ACTAS[0]); else select(people[0]);
+document.getElementById('loading').remove();
+
+const v = new THREE.Vector3();
+const place = (el, x, y) => { el.style.left = `${x}px`; el.style.top = `${y}px`; };
+renderer.setAnimationLoop(t => {
+  controls.update();
+  const k = t / 1000;
+  // Animaciones según lo que hace cada socio (idea de pixel-agents: el personaje refleja la actividad real)
+  const hablante = seats.find(s => s.speaking || s.talkUntil > t);
+  for (const s of seats) {
+    const { torso, head, arms, pose, prop, jaw, eyeMat } = s.person.userData.parts;
+    const ph = s.p.asiento;
+    const trabaja = s.modo === 'escribiendo' || s.modo === 'leyendo';
+    const habla = s.speaking || s.talkUntil > t;
+    if (prop && pose === 'tablet') prop.visible = true;
+    // Mandíbula y ojos: al hablar se mueve la boca (más fuerte en cada palabra leída) y los ojos brillan
+    if (jaw) {
+      const golpe = s.syl ? Math.max(0, 1 - (t - s.syl) / 180) : 0;
+      const abre = habla ? 0.06 + Math.abs(Math.sin(k * 12.5 + ph)) * 0.22 * (0.55 + 0.45 * Math.sin(k * 2.7)) + golpe * 0.2 : 0;
+      jaw.rotation.x += (abre - jaw.rotation.x) * 0.45;
+      const brillo = habla ? 0.75 + 0.25 * Math.abs(Math.sin(k * 6)) : 0.6;
+      eyeMat.color.setRGB(1, 0.1 + 0.25 * brillo * (habla ? 1 : 0), 0.06);
+    }
+    if (habla && !trabaja) {
+      // Gesticula: manos que acompañan las frases, cabeza que asiente y mira a la mesa, cuerpo inclinado hacia delante
+      arms.forEach((a, i) => {
+        const keep = (pose === 'maletin' && a.s < 0) || pose === 'tablet' && i === 0;   // Elena no suelta el maletín; Ana sujeta la tablet con una mano
+        if (keep) { setArm(a, POSES[pose](a.s), 0.1); return; }
+        if (pose === 'saludo' && a.s > 0) { setArm(a, { z: 1.15, bz: 1.5 + Math.sin(k * 8) * 0.35 }, 0.15); return; }   // Marco saluda con energía
+        setArm(a, {
+          x: -0.8 + Math.sin(k * 2.3 + i * 1.9 + ph) * 0.28,
+          z: a.s * (0.12 + Math.abs(Math.sin(k * 1.6 + i)) * 0.18),
+          y: -a.s * (0.25 + Math.sin(k * 1.9 + i * 2.1) * 0.22),
+          bx: -1.2 + Math.sin(k * 3.1 + i * 1.3 + ph) * 0.38,
+        }, 0.12);
+      });
+      head.rotation.x = 0.04 + Math.sin(k * 2.6 + ph) * 0.09;
+      head.rotation.y = Math.sin(k * 0.9 + ph) * 0.3;
+      head.rotation.z = Math.sin(k * 1.7) * 0.05;
+      torso.rotation.x += (0.08 + Math.sin(k * 1.3) * 0.03 - torso.rotation.x) * 0.1;
+      torso.position.y = 0.86 + Math.sin(k * 2.4 + ph) * 0.008;
+      continue;
+    }
+    torso.rotation.x *= 0.9; head.rotation.z *= 0.9;
+    if (s.modo === 'escribiendo') {
+      arms.forEach((a, i) => { setArm(a, WORK.escribiendo(a.s), 0.15); a.sh.rotation.x += Math.sin(k * 14 + i * Math.PI) * 0.06; });
+      head.rotation.x = 0.28; head.rotation.y *= 0.9;
+    } else if (s.modo === 'leyendo') {
+      arms.forEach(a => setArm(a, pose === 'tablet' ? POSES.tablet(a.s) : WORK.leyendo(a.s), 0.12));
+      head.rotation.x = 0.35; head.rotation.y = Math.sin(k * 0.9 + ph) * 0.25;
+    } else {
+      // reposo o pensando: vuelve a su pose de la imagen ancla
+      arms.forEach(a => setArm(a, POSES[pose](a.s), 0.08));
+      if (pose === 'saludo') arms[1].bendG.rotation.z = 1.55 + Math.sin(k * 7) * 0.22 * Math.max(0, Math.sin(k * 0.7 + ph));   // Marco saluda de vez en cuando
+      if (s.modo === 'pensando') { head.rotation.x = -0.12; head.rotation.y = Math.sin(k * 0.6 + ph) * 0.35; }
+      else if (hablante && hablante !== s) {
+        // Los demás giran la cabeza hacia quien habla
+        hablante.seat.getWorldPosition(v); s.seat.worldToLocal(v);
+        const yaw = Math.max(-1.0, Math.min(1.0, Math.atan2(v.x, v.z)));
+        head.rotation.y += (yaw - head.rotation.y) * 0.08; head.rotation.x *= 0.9;
+      }
+      else { head.rotation.x *= 0.9; head.rotation.y = head.rotation.y * 0.97 + Math.sin(k * 0.23 + ph * 1.7) * 0.004; }   // reposo: alguna mirada lenta
+    }
+    torso.position.y = 0.86 + Math.sin(k * (s.modo ? 2 : 1.4) + ph) * (s.modo === 'pensando' ? 0.01 : 0.005);
+    // El maletín de Elena se queda en el suelo mientras teclea
+    if (prop && pose === 'maletin') prop.visible = !trabaja;
+  }
+  // La foto de la ficha "respira" mientras ese socio habla
+  const fav = ficha.querySelector('.avatar[data-id]');
+  if (fav) { const sp = seatOf(fav.dataset.id); fav.classList.toggle('hablando', !!(sp && (sp.speaking || sp.talkUntil > t))); }
+  for (const h of helpers.values()) {
+    const age = (t - h.born) / 400; h.g.scale.setScalar(Math.min(1, 0.01 + age));
+    h.g.position.y = Math.abs(Math.sin(k * 3)) * 0.015;
+  }
+  renderer.render(scene, camera);
+  for (const s of seats) {
+    s.seat.localToWorld(v.set(0, 1.55, -0.05)).project(camera);
+    const x = (v.x + 1) / 2 * innerWidth, y = (1 - v.y) / 2 * innerHeight;
+    place(s.lbl, x, y); place(s.bub, x, y);
+  }
+  for (const h of helpers.values()) {
+    h.g.localToWorld(v.set(0, 1.45, 0)).project(camera);
+    place(h.lbl, (v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight);
+  }
+});
+</script>
+</body>
+</html>
