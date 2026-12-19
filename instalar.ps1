@@ -28,7 +28,8 @@ if ($Destino.StartsWith($repo, [StringComparison]::OrdinalIgnoreCase)) { throw '
 $existe = Test-Path (Join-Path $Destino 'SOCIOS IA\junta.js')
 if ($existe) {
   Write-Host "  Ya hay una oficina en $Destino : actualizo solo el codigo, tus datos no se tocan." -ForegroundColor Yellow
-  $codigo = 'SOCIOS IA\App\Socios.cs', 'SOCIOS IA\App\build.ps1', 'SOCIOS IA\Sala\socios.html', 'SOCIOS IA\Sala\sala3d.html', 'SOCIOS IA\Sala\plano.html', 'SOCIOS IA\plantillas\CLAUDE.md'
+  $codigo = 'SOCIOS IA\App\Socios.cs', 'SOCIOS IA\App\build.ps1', 'SOCIOS IA\Sala\socios.html', 'SOCIOS IA\Sala\sala3d.html', 'SOCIOS IA\Sala\plano.html', 'SOCIOS IA\Sala\movil.css', 'SOCIOS IA\Sala\sala.css', 'SOCIOS IA\Sala\interior.js', 'SOCIOS IA\plantillas\CLAUDE.md'
+  $codigo += Get-ChildItem -LiteralPath (Join-Path $plantilla 'SOCIOS IA\Sala\three') -File | ForEach-Object { 'SOCIOS IA\Sala\three\' + $_.Name }
   foreach ($c in $codigo) {
     $o = Join-Path $plantilla $c; $d = Join-Path $Destino $c
     New-Item -ItemType Directory -Force (Split-Path $d) | Out-Null
@@ -61,6 +62,7 @@ $local = [Environment]::GetFolderPath('LocalApplicationData'); $home2 = [Environ
 $claude = @((Join-Path $local 'Claude-Data'), (Join-Path $local 'Packages\Claude_pzs8sxrjxfjjc\LocalCache\Local\Claude-Data'), (Join-Path $home2 '.local\bin'), (Join-Path $local 'Programs\claude')) |
   Where-Object { Test-Path $_ } | ForEach-Object { Get-ChildItem $_ -Recurse -Filter claude.exe -ErrorAction SilentlyContinue } | Select-Object -First 1
 if (-not $claude) { $claude = Get-Command claude.exe -ErrorAction SilentlyContinue }
+if (-not $claude) { $claude = Test-Path (Join-Path $env:APPDATA 'npm\node_modules\@anthropic-ai\claude-code\bin\claude.exe') }
 
 Write-Host ''
 Write-Host '  Listo.' -ForegroundColor Green

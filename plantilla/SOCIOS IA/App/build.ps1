@@ -1,6 +1,6 @@
 ﻿# Compila Socios.exe, genera su icono y crea el acceso directo "Socios" en el escritorio.
 # Uso: powershell -ExecutionPolicy Bypass -File build.ps1 [-NombreAcceso Socios] [-SinAcceso]   (no necesita instalar nada)
-param([string]$NombreAcceso = 'Socios', [switch]$SinAcceso)
+param([string]$NombreAcceso = 'Socios', [switch]$SinAcceso, [switch]$Escritorio)
 $ErrorActionPreference = 'Stop'
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 Add-Type -AssemblyName System.Drawing
@@ -16,10 +16,10 @@ function New-IconPng([int]$s) {
   $w = $s - 1
   $path.AddArc(0, 0, $r, $r, 180, 90); $path.AddArc($w - $r, 0, $r, $r, 270, 90)
   $path.AddArc($w - $r, $w - $r, $r, $r, 0, 90); $path.AddArc(0, $w - $r, $r, $r, 90, 90); $path.CloseFigure()
-  $g.FillPath((New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(255, 243, 236, 226))), $path)
+  $g.FillPath((New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(255, 13, 30, 48))), $path)
   $c = $s / 2.0; $tr = $s * 0.22
-  $g.FillEllipse((New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(255, 200, 162, 122))), [float]($c - $tr), [float]($c - $tr), [float]($tr * 2), [float]($tr * 2))
-  $cols = '#1F2937', '#2563EB', '#059669', '#DC2626', '#D97706', '#7C3AED', '#0891B2'
+  $g.FillEllipse((New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(255, 90, 229, 200))), [float]($c - $tr), [float]($c - $tr), [float]($tr * 2), [float]($tr * 2))
+  $cols = '#FBD49A', '#FFF1DB', '#A1F4DF', '#60DDCF', '#50BFE5', '#A8D9FF', '#FFF1DB'
   for ($i = 0; $i -lt 7; $i++) {
     $a = [Math]::PI / 2 + $i * 2 * [Math]::PI / 7
     $x = $c + [Math]::Cos($a) * $s * 0.34; $y = $c + [Math]::Sin($a) * $s * 0.34; $d = $s * 0.13
@@ -49,12 +49,37 @@ Copy-Item "$here\socios.ico" "$here\..\Sala\socios.ico" -Force
 # ---------- Compilar ----------
 $csc = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 $fw = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319"
-& $csc /nologo /target:winexe /optimize+ /codepage:65001 "/out:$here\Socios.exe" "/win32icon:$here\socios.ico" `
-  "/r:$fw\System.Web.Extensions.dll" "/r:$fw\System.Windows.Forms.dll" "/r:$fw\System.Core.dll" "$here\Socios.cs"
-if ($LASTEXITCODE -ne 0) { throw "Error al compilar" }
+$out = "$here\Socios.exe"
+$resource = @()
+if ($Escritorio) {
+  $SinAcceso = $true
+  $template = (Resolve-Path "$here\..\..").Path
+  $out = Join-Path (Split-Path $template) 'Socios.exe'
+  # Empaquetar solo la plantilla del repositorio, nunca una oficina activa.
+  if ((Split-Path $template -Leaf) -ne 'plantilla' -or
+      (Test-Path "$template\SOCIOS IA\empresa.json") -or (Test-Path "$template\SOCIOS IA\Chat") -or
+      (Test-Path "$template\CLAUDE.md")) { throw 'Usa una plantilla vacia para el ejecutable de escritorio.' }
+  Add-Type -AssemblyName System.IO.Compression.FileSystem
+  $tmp = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString() + '.zip')
+  $archive = [IO.Compression.ZipFile]::Open($tmp, 'Create')
+  try {
+    Get-ChildItem -LiteralPath $template -File -Recurse -Force | ForEach-Object {
+      $key = $_.FullName.Substring($template.Length + 1).Replace('\','/')
+      if (!$key.StartsWith('SOCIOS IA/App/') -and $_.Name -notin 'desktop.ini','Thumbs.db') {
+        [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, $_.FullName, $key) | Out-Null
+      }
+    }
+  } finally { $archive.Dispose() }
+  $resource = @("/resource:$tmp,Oficina.zip")
+}
+try {
+  & $csc /nologo /target:winexe /optimize+ /codepage:65001 "/out:$out" "/win32icon:$here\socios.ico" @resource `
+    "/r:$fw\System.Web.Extensions.dll" "/r:$fw\System.Windows.Forms.dll" "/r:$fw\System.Core.dll" "/r:$fw\System.IO.Compression.dll" "$here\Socios.cs"
+  if ($LASTEXITCODE -ne 0) { throw "Error al compilar" }
+} finally { if ($Escritorio) { Remove-Item -LiteralPath $tmp } }
 
 # ---------- Acceso directo en el escritorio ----------
-if ($SinAcceso) { "OK: $here\Socios.exe (sin acceso directo)"; return }
+if ($SinAcceso) { "OK: $out (sin acceso directo)"; return }
 $desk = [Environment]::GetFolderPath('Desktop')
 $sh = New-Object -ComObject WScript.Shell
 $lnk = $sh.CreateShortcut("$desk\$NombreAcceso.lnk")

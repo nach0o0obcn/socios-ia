@@ -140,6 +140,7 @@
   .setup .err { color:#B91C1C; font-size:12.5px; margin:0; min-height:1em; }
   button.mini { font:inherit; font-size:12px; border:0; background:#92400E; color:#fff; border-radius:10px; padding:5px 10px; cursor:pointer; }
 </style>
+<link rel="stylesheet" href="movil.css">
 </head>
 <body>
 <div id="app">
@@ -153,12 +154,13 @@
             <svg width="26" height="13" viewBox="0 0 26 13"><rect x=".5" y=".5" width="22" height="12" rx="3.5" fill="none" stroke="currentColor" opacity=".5"/><rect x="2" y="2" width="17" height="9" rx="2" fill="currentColor"/><rect x="24" y="4" width="1.5" height="5" rx=".7" fill="currentColor" opacity=".5"/></svg>
           </span></div>
 
+        <div class="login" id="login">Inicia sesión en Claude para recibir respuestas.<br>
+          <button class="mini" id="btnLogin">Iniciar sesión en Claude</button>
+        </div>
         <!-- Lista -->
         <section class="view on" id="vList">
           <div class="list-head"><h1>Socios <button class="gear" id="btnEmpresa" title="Datos de la empresa">⚙</button></h1><p id="sub">Consejo</p>
             <button class="docs" id="btnDocs" title="Abre la carpeta Resultado de Reuniones">📂 Resultado de Reuniones</button></div>
-          <div class="login" id="login">Para que tus socios respondan, inicia sesión con tu cuenta de Claude (solo la primera vez). Se abrirá el navegador.<br><br>
-            <button class="mini" id="btnLogin">Iniciar sesión en Claude</button></div>
           <div class="list" id="list"></div>
         </section>
 
@@ -168,12 +170,15 @@
             <div class="hola">
               <div class="caras" id="setupCaras"></div>
               <h2 id="setupTitulo">Bienvenido a tu oficina</h2>
-              <p>Tus 6 socios y sus 15 agentes ya están en la sala, pero aún no saben nada de tu empresa. Cuéntales lo básico: con esto empiezan a trabajar.</p>
+              <p>Escribe el nombre de tu empresa para empezar. Podrás completar el resto más tarde.</p>
             </div>
             <form id="fSetup" autocomplete="off">
-              <label>Nombre de tu empresa o marca *<input name="nombre" required maxlength="60" placeholder="Ej.: Café Lumbre"></label>
-              <label>Tu nombre <small>(cómo te llaman los socios)</small><input name="presidente" maxlength="40" placeholder="Ej.: Laura"></label>
+              <label>Empresa o marca *<input name="nombre" required maxlength="60" placeholder="Ej.: Café Lumbre"></label>
+              <label>Tu nombre<input name="presidente" maxlength="40" placeholder="Ej.: Laura"></label>
               <label>¿A qué os dedicáis?<input name="sector" maxlength="120" placeholder="Ej.: tostadores de café de especialidad"></label>
+              <details id="extras">
+                <summary>Más datos de la empresa</summary>
+                <div class="optional">
               <label>¿Qué vendes?<input name="producto" maxlength="160" placeholder="Producto o servicio principal"></label>
               <label>¿Dónde vendes?<input name="canal" maxlength="120" placeholder="Ej.: Amazon, tienda online, tienda física…"></label>
               <div class="dos">
@@ -184,9 +189,11 @@
                 <select name="etapa"><option value="">—</option><option>Es una idea, aún no vendo</option><option>Empezando, primeras ventas</option><option>Ya vendo con regularidad</option><option>Creciendo y contratando</option></select></label>
               <label>Objetivo de los próximos 3 meses<input name="objetivo" maxlength="200" placeholder="Ej.: lanzar el producto y llegar a 100 ventas al mes"></label>
               <label>Cuéntales lo que quieras<textarea name="notas" rows="4" maxlength="4000" placeholder="Lo que ya tienes, lo que te preocupa, proveedores, precios, ideas… Todo esto queda en CLAUDE.md, donde lo leen siempre."></textarea></label>
-              <p class="nota">Después podrás pasarles documentos con el <b>+</b> del chat, o dejándolos en la carpeta <b>Documentos/00_Entrada</b>: el Agente Archivista los ordena.</p>
+                </div>
+              </details>
               <button type="submit" class="go" id="btnSetup">Abrir la oficina</button>
               <button type="button" class="cancel" id="btnSetupCancel">Cancelar</button>
+              <p class="nota">Puedes editar estos datos en los ajustes de Socios.</p>
               <p class="err" id="setupErr"></p>
             </form>
           </div>
@@ -224,6 +231,7 @@
       </div>
     </div>
   </div>
+  <button type="button" id="showPhone">Ver sala</button>
   <iframe id="sala" src="sala3d.html?app=1" title="Sala de consejo"></iframe>
 </div>
 
@@ -250,7 +258,7 @@ Object.entries(J.agentes).filter(([, a]) => a.estado === 'contratado').forEach((
 });
 const byId = id => contacts.find(c => c.id === id);
 const state = {};       // id -> { hist:[], unread:0, busy:false, status:'' }
-contacts.forEach(c => state[c.id] = { hist:[], unread:0, busy:false, status:'' });
+contacts.forEach(c => state[c.id] = { hist:[], unread:0, busy:false, status:'', draft:'', files:[] });
 let current = null, pending = [];
 
 // ================= Personas (instrucciones para Claude) =================
@@ -289,9 +297,21 @@ function sistema(c) {
 
 // ================= Sala 3D (iframe) =================
 const sala = () => { try { return $('sala').contentWindow.SALA; } catch { return null; } };
+function toggleRoom(show) {
+  $('app').classList.toggle('ver-sala',show);
+  $('showPhone').textContent=show?'Ver móvil':'Ver sala';
+}
+$('showPhone').onclick=()=>toggleRoom(!$('app').classList.contains('ver-sala'));
+function available(){
+  toggleRoom(false);
+  if(!$('vSetup').classList.contains('on')) return true;
+  $('fSetup').elements.nombre.focus();
+  $('setupErr').textContent='Guarda los datos de tu empresa antes de abrir el chat.';
+  return false;
+}
 window.SOCIOS = {
-  abrirChat: id => { if (byId(id)) openChat(id); },
-  convocar: () => { openChat('junta'); $('input').value = '/junta '; $('input').focus(); updateSend(); },
+  abrirChat: id => { if (byId(id) && available()) openChat(id); },
+  convocar: () => { if(!available())return; openChat('junta'); $('input').value = '/junta '; $('input').focus(); input.oninput(); },
 };
 // Qué personajes reaccionan a cada chat
 const actores = c => c.tipo === 'socio' ? [c.id] : c.tipo === 'agente' ? [c.jefe ? c.jefe.id : null].filter(Boolean) : J.socios.map(s => s.id);
@@ -323,11 +343,18 @@ const hora = iso => { if (!iso) return ''; const d = new Date(iso); const hoy = 
   return hoy ? d.toLocaleTimeString('es-ES', { hour:'2-digit', minute:'2-digit' }) : d.toLocaleDateString('es-ES', { day:'2-digit', month:'2-digit' }); };
 
 // ================= Conversación =================
+function saveDraft() {
+  if(current) state[current.id].draft=input.value;
+}
 function openChat(id) {
+  saveDraft();
   current = byId(id); state[id].unread = 0;
   $('vList').classList.remove('on'); $('vChat').classList.add('on');
   $('cAv').outerHTML = avatar(current, '', 'sm', 'cAv');
   $('cName').textContent = current.nombre;
+  pending=state[id].files;
+  input.value=state[id].draft;
+  input.oninput();renderChips();
   renderHead(); renderMsgs(); renderList();
   if (current.tipo === 'socio' && sala()) sala().seleccionar(id);
   setTimeout(() => { window.focus(); $('input').focus(); }, 120);
@@ -339,11 +366,12 @@ function renderHead() {
   $('cSub').className = st.busy ? 'busy' : '';
   $('stop').classList.toggle('on', st.busy);
 }
-$('back').onclick = () => { current = null; stopSpeech(); $('vChat').classList.remove('on'); $('vList').classList.add('on'); renderList(); };
+$('back').onclick = () => { saveDraft(); current = null; stopSpeech(); $('vChat').classList.remove('on'); $('vList').classList.add('on'); renderList(); };
 
 function renderMsgs() {
   const st = state[current.id];
-  let html = '', lastDay = '';
+  let html = !st.hist.length && !st.busy ? '<div class="empty">'+
+    (current.tipo==='junta'?'Escribe al grupo o convoca una junta con <b>/junta</b> y el tema.':'Inicia una conversación con '+esc(current.nombre)+'.')+'</div>' : '', lastDay = '';
   st.hist.forEach((m, i) => {
     const day = (m.hora || '').slice(0, 10);
     if (day && day !== lastDay) { lastDay = day; html += `<div class="day">${new Date(m.hora).toLocaleDateString('es-ES', { weekday:'short', day:'numeric', month:'short' })}</div>`; }
@@ -459,12 +487,13 @@ $('menu').querySelectorAll('div[data-k]').forEach(d => d.onclick = () => {
   ({ img:$('fImg'), doc:$('fDoc'), any:$('fAny') })[d.dataset.k].click();
 });
 ['fImg', 'fDoc', 'fAny'].forEach(id => $(id).onchange = async e => {
-  for (const f of e.target.files) {
-    const chip = { nombre:f.name, subiendo:true }; pending.push(chip); renderChips();
+  const files=pending;
+  for (const f of Array.from(e.target.files)) {
+    const chip = { nombre:f.name, subiendo:true }; files.push(chip); renderChips();
     try {
       const r = await api('subir?nombre=' + encodeURIComponent(f.name), { method:'POST', body:f });
       Object.assign(chip, await r.json(), { subiendo:false });
-    } catch { pending = pending.filter(x => x !== chip); alert('No se pudo subir ' + f.name); }
+    } catch { files.splice(files.indexOf(chip),1); alert('No se pudo subir ' + f.name); }
     renderChips();
   }
   e.target.value = '';
@@ -488,7 +517,7 @@ async function send() {
   if (st.busy) return;
   const texto = input.value.trim();
   const adjuntos = pending.filter(p => !p.subiendo).map(p => ({ ruta:p.ruta, url:p.url, nombre:p.nombre }));
-  input.value = ''; pending = []; renderChips(); input.oninput();
+  input.value = ''; pending.length=0; st.draft=''; renderChips(); input.oninput();
   st.hist.push({ de:'yo', texto, hora:new Date().toISOString(), adjuntos });
   setBusy(c, true, 'pensando…');
   const S = sala(); const who = actores(c);
@@ -585,14 +614,14 @@ function chime() {
 }
 
 // ================= Inicio =================
-// Aviso de sesión: se muestra hasta que Claude tenga la sesión iniciada, y se comprueba solo cada 8 s
+// Consultar al abrir la oficina y durante el inicio de sesión, sin bloquear la sala.
 let vigilando = null;
 async function comprobarSesion() {
   try {
     const e = await (await api('estado')).json();
     if (!e.claude) { $('login').innerHTML = 'No encuentro Claude Code en este PC. Abre la app de Claude una vez y vuelve a abrir Socios.'; $('login').classList.add('on'); return; }
     $('login').classList.toggle('on', !e.sesion);
-    if (!e.sesion && !vigilando) vigilando = setInterval(comprobarSesion, 8000);
+
     if (e.sesion && vigilando) { clearInterval(vigilando); vigilando = null; $('sub').textContent = 'Consejo de ' + NOMBRE + ' · conectado'; }
   } catch {}
 }
@@ -606,9 +635,12 @@ setInterval(() => api('ping'), 10000);
 function mostrarSetup(editar) {
   document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === 'vSetup'));
   document.querySelector('.setup').classList.toggle('editar', !!editar);
+  $('setupErr').textContent='';
+  $('extras').open=false;
+  document.querySelector('.hola p').hidden=editar;
   $('setupTitulo').textContent = editar ? 'Datos de ' + NOMBRE : 'Bienvenido a tu oficina';
   $('btnSetup').textContent = editar ? 'Guardar' : 'Abrir la oficina';
-  $('setupCaras').innerHTML = J.socios.map(s => `<img src="${s.cara}" alt="${esc(s.nombre)}" title="${esc(s.nombre)}">`).join('');
+  $('setupCaras').innerHTML = J.socios.map(s => `<img style="--tint:${s.color}" src="${s.cara}" alt="${esc(s.nombre)}" title="${esc(s.nombre)}">`).join('');
   const f = $('fSetup');
   if (editar) Object.keys(EMP).forEach(k => { if (f.elements[k]) f.elements[k].value = EMP[k] || ''; });
   setTimeout(() => f.elements.nombre.focus(), 50);
@@ -629,19 +661,28 @@ $('fSetup').onsubmit = async e => {
 };
 
 (async () => {
-  if (!TOKEN) { $('sub').textContent = 'Abre la sala desde el icono Socios del escritorio.'; }
-  $('sub').textContent = 'Consejo de ' + NOMBRE;
+  $('sub').textContent = TOKEN ? 'Consejo de ' + NOMBRE : 'Abre Socios desde el escritorio.';
   if (TOKEN && !window.EMPRESA) mostrarSetup(false);
-  await comprobarSesion();
-  await Promise.all(contacts.map(async c => { try { state[c.id].hist = await (await api('historial?c=' + c.id)).json(); } catch {} }));
-  renderList();
+  if (!TOKEN || !window.EMPRESA) return;
+  comprobarSesion();
+  const histories=Promise.all(contacts.map(async c=>{
+    try {
+      const response=await api('historial?c='+c.id);
+      if(!response.ok) return;
+      const messages=await response.json();
+      if(Array.isArray(messages) && !state[c.id].busy && !state[c.id].hist.length) state[c.id].hist=messages;
+    } catch {}
+  }));
   // Recién configurada: abre el grupo de la junta con un primer mensaje listo para enviar
   if (sessionStorage.getItem('socios_recien')) {
     sessionStorage.removeItem('socios_recien');
     openChat('junta');
     $('input').value = 'Acabo de abrir la oficina. Presentaos cada uno en una frase y decidme qué información o documentos necesitáis primero de mí.';
-    updateSend();
+    input.oninput();
   }
+  await histories;
+  renderList();
+  if(current) renderMsgs();
 })();
 renderList();
 </script>

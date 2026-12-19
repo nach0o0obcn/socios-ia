@@ -1,0 +1,81 @@
+/* Móvil y conversaciones */
+:root{--ink:#f4f8ff;--muted:#a3b6ca;--line:#ffffff1a;--me:#155b65;--bg:#0e1e30;--mint:#76e5cf;--green:#76e5cf;color-scheme:dark;--panel:#1b2c40}
+body,html{background:#0b1524}
+#app{grid-template-columns:clamp(345px,29vw,420px) minmax(0,1fr)}
+#left{padding:18px 0 18px 18px;min-width:0;min-height:0}
+.phone{height:min(856px,calc(100vh - 36px));width:min(386px,100%);padding:10px;border-radius:49px;box-shadow:0 12px 26px #0006,inset 0 0 0 2px #8093ac,inset 0 0 0 4px #1a2433;background:linear-gradient(115deg,#42526a,#050a12 24%,#02060c 72%,#586b83)}
+.screen{background:radial-gradient(ellipse at 50% 0,#1d394e,transparent 46%),#101d2e;border-radius:40px}
+.island{height:27px;width:29%;background:#03060b}
+.status{padding:2px 24px 0 27px;height:48px;font-size:13px}
+.homebar{height:4px;width:100px;background:#a2bbcc;bottom:8px;pointer-events:none}
+.view{margin-bottom:18px}
+.setup,.list,.msgs{scrollbar-color:#405366 transparent;scrollbar-width:thin}
+.setup{padding:8px 20px 14px}
+.setup .hola{padding:7px 0 12px}
+.setup .hola h2{margin:18px 0 6px;font-size:23px;letter-spacing:-.7px;font-weight:650;line-height:1.15}
+.setup .hola p{font-size:13.5px;line-height:1.5;text-wrap:pretty}
+.setup .caras{padding:4px 0 0}
+.setup .caras img{width:min(17%,52px);height:auto;aspect-ratio:1;border:2px solid #203448;box-shadow:0 0 0 1px var(--tint),0 6px 12px #0002;margin-left:-7px}
+.setup form{gap:15px;margin-top:12px}
+.setup label{gap:7px;color:#d9e7f2;font-size:13px;min-width:0}
+.setup label small{font-size:11.5px;margin-top:-5px}
+.setup .dos{grid-template-columns:repeat(2,minmax(0,1fr))}
+.setup input,.setup textarea,.setup select,textarea{width:100%;min-width:0;background:#0b1727;color:var(--ink);border:1px solid #35485e;line-height:1.4;padding:10px 12px}
+input::placeholder,textarea::placeholder{color:#8ba0b6}
+.setup input:focus,.setup select:focus,.setup textarea:focus,textarea:focus{border-color:var(--mint);box-shadow:0 0 0 3px #76e5cf12}
+.setup details{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:13px 0}
+.setup summary{list-style:none;color:#b9cfdf;cursor:pointer;font-size:13px;font-weight:600}
+.setup summary::after{content:'+';font-size:16px;float:right;line-height:15px;color:var(--mint)}
+.setup details[open] summary::after{content:'−'}
+.optional{display:grid;gap:14px;padding:14px 0 2px}
+.setup .go{background:var(--mint);color:#082735;border-radius:11px;min-height:44px}
+.setup .go::after{content:'  →';margin-left:7px}
+.setup .go:hover{background:#b3f5e6}
+.setup .err{color:#ffb5a2}.setup .err:empty{display:none}
+.setup .nota{text-align:center;margin:0;font-size:12px}
+.list-head{padding-bottom:14px}
+.list-head h1{font-size:29px;display:flex;align-items:center;justify-content:space-between}
+.gear{font-size:20px}
+.docs,.chip,.plus,.day,.menu{background:#25384d;color:var(--ink)}
+.docs{border-radius:8px;padding:7px 10px;margin-top:12px}
+.docs:hover,.menu div:hover,.item:hover{background:#29425a}
+.list .section{font-size:11px;font-weight:650;color:var(--mint);letter-spacing:1.3px;padding-top:16px}
+.item{padding:10px 18px;gap:14px}
+.av.grupo img,.av .dotw{border-color:#122034}
+.meta{border:0;padding:2px 0}
+.meta .prev{margin-top:4px}
+.chat-head,.compose{background:transparent;border-color:var(--line)}
+.chat-head{padding-top:8px}.back,.spk.on,.msg a.ruta{color:var(--mint)}
+.compose{padding-bottom:7px}
+.msgs{background:#0b1727;gap:9px}
+.msg.them,.typing{background:#1b3046}
+.msg td,.msg th{border-color:var(--line)}
+.msg .foot{opacity:.79}
+.msgs .empty{margin:auto 0;align-self:center;max-width:90%;font-size:14px;text-align:center;color:#abc1d5;line-height:1.5}
+.send{background:#127568}.send:disabled{background:#425366}
+#input{padding:8px 13px;line-height:1.35}
+.screen:has(#vSetup.on) .login{display:none}
+.login{margin:4px 12px;font-size:12px}
+.login button.mini{margin-top:5px}
+.login,.error{background:#493528;color:#ffdab0}
+.login .mini,.error .mini{background:#ffcf95;color:#2d200f;font-weight:600}
+#showPhone{display:none}
+@media(max-height:740px){
+ #left{padding:9px 0 9px 12px}
+ .phone{height:calc(100vh - 18px)}
+ .setup{padding-top:0}
+ .setup .hola{padding:0 0 4px}
+ .setup .hola h2{margin-top:11px;font-size:20px}
+ .setup .caras img{width:41px}
+ .setup form{gap:10px}
+ .setup input,.setup textarea,.setup select{padding:8px 10px}
+}
+@media(max-width:900px){
+ #app{display:block}
+ #left{position:absolute;inset:0;z-index:4;padding:10px;background:#020b16ad;backdrop-filter:blur(8px)}
+ .phone{height:min(820px,calc(100vh - 22px));width:min(386px,calc(100vw - 24px))}
+ #showPhone{display:flex;position:fixed;z-index:5;right:9px;bottom:9px;align-items:center;justify-content:center;gap:5px;border:1px solid #7bf8e480;border-radius:13px;background:#173940;color:#acffef;padding:8px 13px;font:600 13px Segoe UI;cursor:pointer}
+ #app:not(.ver-sala) #showPhone{right:12px;top:10px;bottom:auto}
+ #app.ver-sala #left{display:none}
+}
+@media(max-width:490px){#showPhone{padding:6px;bottom:1px;font-size:11px}#app:not(.ver-sala) #showPhone{top:7px;right:6px}}

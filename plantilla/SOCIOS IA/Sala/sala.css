@@ -1,0 +1,65 @@
+/* Visor y herramientas */
+:root{--ink:#f3f8ff;--muted:#a9bdd0;--line:#ffffff21;--card:#122133f5;--mint:#76e5cf;color-scheme:dark}
+html,body{background:#0b1524}
+body{background:radial-gradient(ellipse at 50% 48%,#254060 0%,#152940 45%,#0b1524 82%)}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;background-image:radial-gradient(#93ccff29 .8px,transparent 1px);background-size:22px 22px;mask-image:linear-gradient(transparent 6%,#000 38%,#000 75%,transparent 98%)}
+canvas{position:relative;cursor:grab}
+canvas:active{cursor:grabbing}
+body.zoom::after{content:'';position:fixed;inset:0;pointer-events:none;background:linear-gradient(#071425eb,transparent 16%,transparent 84%,#071425b8)}
+#top,#tools,#hint{z-index:4}
+#labels{z-index:2}
+#hint{pointer-events:none}
+#titleBox{text-shadow:0 1px 5px #0b1524}
+#top #resumen{color:#c3d6e8}
+#top{inset:20px 26px auto;display:flex;align-items:center;gap:14px}
+#brand{width:44px;height:44px;color:var(--mint);flex:none}
+#titleBox{min-width:0}
+#top h1{font-size:clamp(18px,2.2vw,25px);letter-spacing:-.7px;line-height:1.28;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#top p{font-size:13px;font-weight:400}
+#acciones{margin:0 0 0 auto;flex:none}
+button{color:var(--ink);background:#1b2c41;border:1px solid var(--line);border-radius:11px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:37px;transition:background .16s}
+button:hover,.junta:hover,.prop:hover{background:#30465d;border-color:#76e5cf99}
+button.primary{color:#082735;background:var(--mint);border-color:transparent}
+button.primary:hover{background:#aaf3e3}
+button svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#ficha:empty{display:none}
+#ficha{z-index:6;top:88px;max-height:calc(100% - 180px);border-radius:19px;box-shadow:0 16px 54px #02081466;scrollbar-width:thin}
+#ficha .eleccion{color:#d8e2ee}
+#cerrar{position:absolute;top:9px;right:9px;border-radius:50%;width:30px;min-height:30px;font:20px/1 Segoe UI;background:#0d192bd9}
+.agent,.junta,.prop,textarea,.tag,code.cmd,.res{background:#1e3146}
+.agent b,#ficha h3,#ficha a,.back{color:var(--mint)}
+#ficha h2{padding-right:18px}
+#ficha .avatar{height:225px}
+#labels .lbl{display:flex;align-items:center;justify-content:center;gap:6px;min-height:24px;padding:3px 9px;border-radius:8px;background:#0a1728ed;font-size:12px;box-shadow:0 3px 9px #0b15244d;color:#f4f9ff;font-weight:600}
+#labels .lbl.sel,#labels .lbl:hover{background:#153348;border-color:var(--mint)}
+#labels .lbl .dot{margin:0;box-shadow:0 0 0 1px #ffffff77 inset}
+.vote{margin:0}
+.vote.si{color:#5df79a}.vote.no{color:#ff816e}
+#labels.ocultos .lbl:not(.ag):not(:has(.vote:not(:empty))){display:none}
+.bub{color:#152940}
+.bub.status{background:#16334c;color:white;border-color:#3a526a}
+#tools,#hint{position:fixed;left:50%;transform:translateX(-50%);white-space:nowrap}
+#tools{display:flex;align-items:center;gap:3px;bottom:40px;padding:5px;border-radius:15px;background:#0c1a2de6;border:1px solid var(--line);box-shadow:0 8px 24px #02081440}
+#tools button{background:transparent;border-color:transparent;color:#bfd0de;min-width:36px;padding:5px 8px;border-radius:10px}
+#tools button:hover{background:#233b51}
+#tools button[aria-pressed=true]{color:var(--mint);background:#1e414a}
+#tools i{height:21px;width:1px;background:var(--line);margin:0 4px}
+#hint{font-size:12px;background:none;color:#a6bad1;bottom:10px}
+#loading{z-index:5;pointer-events:none;background:#0b1524}
+#loading a{color:var(--mint);pointer-events:auto}
+@media(max-width:760px){
+  #brand{display:none}
+  #top{inset:16px 14px auto;gap:7px}
+  #ficha{top:auto;bottom:96px;max-height:50%;left:auto;width:min(300px,92vw)}
+  #top p{font-size:12px}
+  #labels .lbl{font-size:11px;gap:4px;padding:2px 6px;min-height:21px}
+}
+@media(max-width:600px){
+  #top{flex-wrap:wrap}
+  #acciones button{padding:6px 9px;font-size:12px}
+  #hint{font-size:11px}
+  #tools button span{display:none}
+  #acciones svg{display:none}
+}
+@media(max-width:455px){#acciones{margin:0;width:100%}#hint{white-space:normal;text-align:center;width:100%}}
+@media(max-height:580px){#hint{display:none}#tools{bottom:8px}#top{top:8px}}

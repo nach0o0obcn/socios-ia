@@ -19,10 +19,20 @@ La instalación es una **oficina vacía**: sin datos de ninguna empresa. La prim
 | Marco Rossi (CGO) | Crecimiento y ventas | Publicidad, Competencia |
 | Ana Chen (CPO) | Producto y proveedores | Investigación, Proveedores |
 
+## Ejecutable de escritorio
+
+En Windows, abre **Socios IA.exe** con doble clic. Esta edición incluye los gráficos 3D, los avatares y la plantilla inicial. Crea la oficina en `Documentos\Oficina Socios` y conserva los datos en los siguientes arranques. Solo el nombre de la empresa es obligatorio. Configura la cuenta de Claude para recibir respuestas.
+
+- **Sala** recupera la cámara inicial. **Mesa** acerca la cámara a los socios. Usa la rueda o los botones − y + para ajustar el zoom.
+- **Nombres** muestra u oculta las etiquetas. Puedes seleccionar un robot directamente y cerrar su ficha con Esc.
+- Para compilar esta edición desde la raíz de una copia limpia del repositorio, ejecuta `powershell -ExecutionPolicy Bypass -File ".\plantilla\SOCIOS IA\App\build.ps1" -Escritorio` y copia el `Socios.exe` resultante al escritorio con el nombre `Socios IA.exe`. El paquete incluye los archivos de la plantilla. No añadas datos privados a la plantilla.
+- Para pruebas, la variable de entorno `SOCIOS_OFICINA` permite cambiar el directorio de datos del ejecutable de escritorio.
+- La instalación clásica con `INSTALAR.cmd` sigue disponible para elegir otra carpeta y crear un acceso directo.
+
 ## Requisitos
-- Windows 10 u 11 (usa .NET Framework 4 y Microsoft Edge, que ya vienen con Windows).
+- Windows 10 u 11 (usa .NET Framework 4.5 o superior y Microsoft Edge con WebGL 2, que ya vienen con Windows).
 - **Claude Code** con tu cuenta de Claude: instala la [app de Claude](https://claude.ai/download) o Claude Code (`irm https://claude.ai/install.ps1 | iex`). La primera vez, la app Socios te ayuda a iniciar sesión.
-- Conexión a internet (la sala 3D carga su motor y los socios usan Claude).
+- Internet para conversar con Claude. La sala se carga localmente con Three.js r170 (licencia MIT en `plantilla/SOCIOS IA/Sala/three/LICENSE`).
 
 ## Instalar
 1. Descarga el repositorio: botón verde **Code → Download ZIP** y descomprímelo (o `git clone`).
@@ -36,7 +46,7 @@ Con PowerShell: `powershell -ExecutionPolicy Bypass -File instalar.ps1 -Destino 
 Descarga la versión nueva y vuelve a ejecutar `INSTALAR.cmd` con la **misma carpeta**: solo se actualiza el código (la app, la sala y los avatares). Tus socios, actas, chats y documentos no se tocan; la versión anterior del código se guarda en `Documentos/99_Archivo_Historico/`.
 
 ## Tus datos
-- Todo lo de tu empresa se queda en **la carpeta de tu oficina**, fuera de este repositorio: nunca se sube a GitHub.
+- Los archivos de la oficina se guardan fuera del repositorio. Al enviar mensajes, Claude Code puede procesar el contenido de la conversación y los documentos que consulte.
 - La app solo escucha en `127.0.0.1` (tu propio PC), con una clave distinta en cada arranque.
 - Los socios trabajan con las herramientas de Claude Code (leer, escribir, buscar en la web) dentro de la carpeta de la oficina. No borran archivos, no envían correos ni pagan nada: preparan borradores y decides tú.
 

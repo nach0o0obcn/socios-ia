@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
 using System.Net;
 using System.Security.Cryptography;
@@ -22,12 +23,18 @@ static class Socios
     static readonly object FileLock = new object();
     static readonly Dictionary<string, Process> Running = new Dictionary<string, Process>();
     static DateTime LastPing = DateTime.Now;
+    static readonly Dictionary<string, byte[]> Assets = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
 
     [STAThread]
     static void Main(string[] args)
     {
         bool sinVentana = args.Contains("--sin-ventana");
-        Root = FindRoot();
+        try { Root = PrepareOffice(); }
+        catch (Exception ex)
+        {
+            MessageBox.Show("No se pudo preparar la oficina.\n" + ex.Message, "Socios");
+            return;
+        }
         if (Root == null)
         {
             MessageBox.Show("Socios.exe debe estar dentro de la carpeta 'SOCIOS IA\\App' de tu oficina.\nVuelve a ejecutar instalar.ps1.", "Socios");
@@ -79,6 +86,37 @@ static class Socios
 
     static string Url(string token) { return "http://127.0.0.1:" + PORT + "/SOCIOS%20IA/Sala/socios.html#t=" + token; }
 
+    // El ejecutable de escritorio lleva la sala integrada. Solo se crean los
+    // documentos que faltan, sin sustituir la configuración ni el historial.
+    static string PrepareOffice()
+    {
+        using (var stream = typeof(Socios).Assembly.GetManifestResourceStream("Oficina.zip"))
+        {
+            if (stream == null) return FindRoot();
+            var home = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+            var office = Environment.GetEnvironmentVariable("SOCIOS_OFICINA");
+            if (string.IsNullOrWhiteSpace(office)) office = Path.Combine(home, "Oficina Socios");
+            office = Path.GetFullPath(office).TrimEnd('\\') + "\\";
+            using (var zip = new ZipArchive(stream, ZipArchiveMode.Read))
+            foreach (var item in zip.Entries)
+            {
+                string path = Path.GetFullPath(Path.Combine(office, item.FullName));
+                if (!path.StartsWith(office, StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException(item.FullName);
+                if (item.FullName.StartsWith("SOCIOS IA/Sala/") && !item.FullName.StartsWith("SOCIOS IA/Sala/avatares/"))
+                {
+                    using (var data = new MemoryStream())
+                    using (var input = item.Open()) { input.CopyTo(data); Assets[path] = data.ToArray(); }
+                    continue;
+                }
+                Directory.CreateDirectory(Path.GetDirectoryName(path));
+                if (item.Name == ".gitkeep" || File.Exists(path)) continue;
+                using (var input = item.Open())
+                using (var output = File.Open(path, FileMode.CreateNew, FileAccess.Write)) input.CopyTo(output);
+            }
+            return Path.Combine(office, "SOCIOS IA");
+        }
+    }
+
     static string FindRoot()
     {
         string dir = AppDomain.CurrentDomain.BaseDirectory;
@@ -97,6 +135,9 @@ static class Socios
         var found = new List<FileInfo>();
         string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        string npm = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+            "npm", "node_modules", "@anthropic-ai", "claude-code", "bin", "claude.exe");
+        if (File.Exists(npm)) found.Add(new FileInfo(npm));
         foreach (var basePath in new[] {
             Path.Combine(local, "Claude-Data"),
             Path.Combine(local, "Packages", "Claude_pzs8sxrjxfjjc", "LocalCache", "Local", "Claude-Data"),
@@ -168,7 +209,9 @@ static class Socios
     static void ServeStatic(HttpListenerContext ctx, string path)
     {
         string full = Path.GetFullPath(Path.Combine(Oficina, path.TrimStart('/').Replace('/', '\\')));
-        if (!full.StartsWith(Oficina, StringComparison.OrdinalIgnoreCase) || !File.Exists(full)) { TryError(ctx, 404, "no existe"); return; }
+        byte[] b;
+        if (!full.StartsWith(Oficina + "\\", StringComparison.OrdinalIgnoreCase) ||
+            (!Assets.TryGetValue(full, out b) && !File.Exists(full))) { TryError(ctx, 404, "no existe"); return; }
         string ext = Path.GetExtension(full).ToLowerInvariant();
         var types = new Dictionary<string, string> {
             {".html","text/html; charset=utf-8"},{".js","text/javascript; charset=utf-8"},{".css","text/css; charset=utf-8"},
@@ -178,7 +221,7 @@ static class Socios
         string ct;
         ctx.Response.ContentType = types.TryGetValue(ext, out ct) ? ct : "application/octet-stream";
         ctx.Response.Headers["Cache-Control"] = "no-store";
-        var b = File.ReadAllBytes(full);
+        if (b == null) b = File.ReadAllBytes(full);
         ctx.Response.ContentLength64 = b.Length;
         ctx.Response.OutputStream.Write(b, 0, b.Length);
         ctx.Response.Close();
