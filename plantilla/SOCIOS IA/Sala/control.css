@@ -1,0 +1,55 @@
+/* Panel integrado en el móvil */
+.docs.connect{background:#164249;color:var(--mint);margin-left:4px}
+button.linkControl,.smartbar button{font:600 12px "Segoe UI";cursor:pointer;background:none;color:var(--mint);border:0}
+button.linkControl:hover,.smartbar button:hover{text-decoration:underline}
+.smartbar{display:flex;align-items:center;justify-content:space-between;margin:0 1px 5px}
+.smartbar button{padding:3px 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:65%}
+#brain::before{content:'✦';margin-right:5px}
+#linkSource{color:#bed3e4;max-width:40%}
+#routeError{font-size:12px;color:#ffbd97;padding:3px 6px}
+#routeError:empty,#notice:empty,#control [hidden],#control[hidden]{display:none}
+#control{position:absolute;inset:47px 0 16px;z-index:6;background:linear-gradient(#172f43,#101d2e 25%);color:var(--ink);display:flex;flex-direction:column;overflow:hidden;font-size:14px}
+#control button,#control input,#control select{font:inherit;border:0;color:inherit;background:transparent;cursor:pointer}
+#control button:disabled{opacity:.55;cursor:progress}
+.controlHead,.switcher,.linkTitle,.provider,.catalog button,#control .opt{display:flex;align-items:center;gap:10px}
+.controlHead{justify-content:space-between;padding:1px 14px 10px;font-size:17px}
+#control .controlHead button{font-size:24px;color:var(--mint);width:32px;height:34px;padding:0;line-height:1}
+#control #closeControl{font-size:33px;padding-bottom:5px}
+.switcher{background:#0b192a;border-radius:13px;margin:0 16px 3px;padding:4px;gap:4px}
+#control .switcher button{font-weight:600;flex:1;padding:9px 0;border-radius:10px;font-size:13px;color:var(--muted)}
+#control .switcher button[aria-pressed=true]{background:#22505a;color:#a6f4e3}
+#controlBody{overflow:auto;scrollbar-width:thin;padding:15px 19px 24px;flex:1;min-height:0;overflow-wrap:anywhere}
+#control h2{margin:0;font:650 21px "Segoe UI";letter-spacing:-.55px}
+#control p{margin:6px 0 14px;font-size:13px;color:#b1c5d6;line-height:1.45}
+#control .catalog button,.security,.providers,.request,#preview:not(:empty){border-radius:16px;border:1px solid #ffffff15;background:#1a2c41;padding:14px 12px}
+#control .catalog button{width:100%;margin-bottom:10px;text-align:left}
+#control .catalog button:hover{border-color:var(--mint)}
+#control small{display:block;color:var(--muted);font-size:12px;margin-top:3px}
+#control .catalog i,.provider small{margin-left:auto;font-style:normal;font-size:11.5px;font-weight:600;color:#c8d9f9}
+.ci{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:13px;color:#c4c6ff;background:#353866}
+.ci svg{width:23px;height:23px}
+.ci.web{background:#194954;color:#77e3d6}
+.ci.drive{background:#3f422e;color:#ffe4a3}
+#control .live,#control .ok{color:var(--mint)!important}
+#control .security,#control .request{background:#15323e;color:#91e7d6;font-size:13px;margin:18px 0 0}
+#control .security p{margin-bottom:0}
+#control .providers{padding:0 13px 10px}
+#control .provider{flex-wrap:wrap;justify-content:space-between;gap:3px;border-top:1px solid var(--line);margin:10px 0 0;padding-top:10px}
+#control .provider:first-child{margin:0;border:0}
+#control .provider p{width:100%;margin:1px 0 5px;font-size:12px}
+#control label{display:block;color:#dfeaf1;font-size:13px;margin:14px 0 7px;font-weight:600}
+#control .opt{display:flex;font-size:12px;margin:5px 0;font-weight:500;gap:7px}
+#control input[type=checkbox]{width:17px;height:17px;margin:0;accent-color:var(--mint);flex:none}
+#control input:not([type=checkbox]),#control select,.address,#preview pre{background:#0b192a;display:block;width:100%;font-size:14px;border:1px solid #33485e;border-radius:11px;padding:11px 9px;margin:6px 0;cursor:auto;font-weight:400}
+#control select{cursor:pointer}
+#control .main,#control .danger,#control .secondary{font-weight:650;width:100%;border-radius:11px;padding:11px 7px;margin-top:12px}
+#control .main{background:var(--mint);color:#082735}
+#control .danger{color:#ffc1aa;background:#422b32}
+#control .return{padding:2px 0 16px;color:var(--mint);font-size:13px}
+#control .linkTitle{margin:0 0 12px}
+#control .address{color:#b4d7ed}
+#control #preview:not(:empty){padding:12px;margin-top:15px}
+#control #preview pre{white-space:pre-wrap;line-height:1.45;font:12px/1.5 "Segoe UI";max-height:170px;overflow:auto;scrollbar-width:thin;overflow-wrap:anywhere}
+#notice{padding:9px 18px;font-size:13px;background:#1c3147;color:#ffcca7;overflow-wrap:anywhere}
+#control button:focus-visible,#control select:focus,#control input:focus{outline:2px solid var(--mint)}
+@media(max-height:650px){#controlBody{padding:10px 15px 16px}.controlHead{padding-bottom:4px}.setup form{gap:9px}}

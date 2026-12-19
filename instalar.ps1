@@ -28,7 +28,7 @@ if ($Destino.StartsWith($repo, [StringComparison]::OrdinalIgnoreCase)) { throw '
 $existe = Test-Path (Join-Path $Destino 'SOCIOS IA\junta.js')
 if ($existe) {
   Write-Host "  Ya hay una oficina en $Destino : actualizo solo el codigo, tus datos no se tocan." -ForegroundColor Yellow
-  $codigo = 'SOCIOS IA\App\Socios.cs', 'SOCIOS IA\App\build.ps1', 'SOCIOS IA\Sala\socios.html', 'SOCIOS IA\Sala\sala3d.html', 'SOCIOS IA\Sala\plano.html', 'SOCIOS IA\Sala\movil.css', 'SOCIOS IA\Sala\sala.css', 'SOCIOS IA\Sala\interior.js', 'SOCIOS IA\plantillas\CLAUDE.md'
+  $codigo = 'SOCIOS IA\App\Socios.cs', 'SOCIOS IA\App\Motores.cs', 'SOCIOS IA\App\Conexiones.cs', 'SOCIOS IA\Sala\control.js', 'SOCIOS IA\Sala\control.css', 'SOCIOS IA\App\build.ps1', 'SOCIOS IA\Sala\socios.html', 'SOCIOS IA\Sala\sala3d.html', 'SOCIOS IA\Sala\plano.html', 'SOCIOS IA\Sala\movil.css', 'SOCIOS IA\Sala\sala.css', 'SOCIOS IA\Sala\interior.js', 'SOCIOS IA\plantillas\CLAUDE.md'
   $codigo += Get-ChildItem -LiteralPath (Join-Path $plantilla 'SOCIOS IA\Sala\three') -File | ForEach-Object { 'SOCIOS IA\Sala\three\' + $_.Name }
   foreach ($c in $codigo) {
     $o = Join-Path $plantilla $c; $d = Join-Path $Destino $c

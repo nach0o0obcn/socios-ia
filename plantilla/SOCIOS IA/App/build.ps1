@@ -74,7 +74,8 @@ if ($Escritorio) {
 }
 try {
   & $csc /nologo /target:winexe /optimize+ /codepage:65001 "/out:$out" "/win32icon:$here\socios.ico" @resource `
-    "/r:$fw\System.Web.Extensions.dll" "/r:$fw\System.Windows.Forms.dll" "/r:$fw\System.Core.dll" "/r:$fw\System.IO.Compression.dll" "$here\Socios.cs"
+    "/r:$fw\System.Web.Extensions.dll" "/r:$fw\System.Windows.Forms.dll" "/r:$fw\System.Core.dll" "/r:$fw\System.IO.Compression.dll" "/r:$fw\System.Security.dll" `
+    "$here\Socios.cs" "$here\Motores.cs" "$here\Conexiones.cs"
   if ($LASTEXITCODE -ne 0) { throw "Error al compilar" }
 } finally { if ($Escritorio) { Remove-Item -LiteralPath $tmp } }
 

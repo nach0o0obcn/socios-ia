@@ -141,6 +141,7 @@
   button.mini { font:inherit; font-size:12px; border:0; background:#92400E; color:#fff; border-radius:10px; padding:5px 10px; cursor:pointer; }
 </style>
 <link rel="stylesheet" href="movil.css">
+<link rel="stylesheet" href="control.css">
 </head>
 <body>
 <div id="app">
@@ -160,7 +161,8 @@
         <!-- Lista -->
         <section class="view on" id="vList">
           <div class="list-head"><h1>Socios <button class="gear" id="btnEmpresa" title="Datos de la empresa">⚙</button></h1><p id="sub">Consejo</p>
-            <button class="docs" id="btnDocs" title="Abre la carpeta Resultado de Reuniones">📂 Resultado de Reuniones</button></div>
+            <button class="docs" id="btnDocs" title="Abre la carpeta Resultado de Reuniones">Resultados</button>
+            <button class="docs connect" id="settings">Conexiones e IA</button></div>
           <div class="list" id="list"></div>
         </section>
 
@@ -194,6 +196,7 @@
               <button type="submit" class="go" id="btnSetup">Abrir la oficina</button>
               <button type="button" class="cancel" id="btnSetupCancel">Cancelar</button>
               <p class="nota">Puedes editar estos datos en los ajustes de Socios.</p>
+              <button type="button" class="linkControl" id="setupControl">Configurar conexiones e IA</button>
               <p class="err" id="setupErr"></p>
             </form>
           </div>
@@ -214,6 +217,9 @@
               <div data-k="doc"><span class="ic" style="background:#D97706">≡</span>Documento</div>
               <div data-k="any"><span class="ic" style="background:#059669">⎘</span>Archivo</div>
             </div>
+            <div class="smartbar"><button id="brain" title="Selección automática de IA">IA automática</button>
+              <button id="linkSource">＋ Fuente</button></div>
+            <div id="routeError" role="status"></div>
             <div class="chips" id="chips"></div>
             <div class="bar">
               <button class="plus" id="plus" title="Adjuntar">+</button>
@@ -226,6 +232,13 @@
             <input type="file" id="fDoc" accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.md,.ppt,.pptx" multiple hidden>
             <input type="file" id="fAny" multiple hidden>
           </div>
+        </section>
+        <section id="control" hidden aria-label="Conexiones e inteligencia artificial">
+          <div class="controlHead"><button id="closeControl" aria-label="Volver">‹</button><b>Conexiones e IA</b>
+            <button id="refreshControl" aria-label="Comprobar conexiones" title="Comprobar conexiones">↻</button></div>
+          <div class="switcher"><button id="tabLinks">Conexiones</button><button id="tabIA">IA automática</button></div>
+          <div id="controlBody"></div>
+          <div id="notice" role="status"></div>
         </section>
         <div class="homebar"></div>
       </div>
@@ -304,6 +317,7 @@ function toggleRoom(show) {
 $('showPhone').onclick=()=>toggleRoom(!$('app').classList.contains('ver-sala'));
 function available(){
   toggleRoom(false);
+  if(!$('control').hidden)closePanel();
   if(!$('vSetup').classList.contains('on')) return true;
   $('fSetup').elements.nombre.focus();
   $('setupErr').textContent='Guarda los datos de tu empresa antes de abrir el chat.';
@@ -347,7 +361,7 @@ function saveDraft() {
   if(current) state[current.id].draft=input.value;
 }
 function openChat(id) {
-  saveDraft();
+  closePanel();saveDraft();
   current = byId(id); state[id].unread = 0;
   $('vList').classList.remove('on'); $('vChat').classList.add('on');
   $('cAv').outerHTML = avatar(current, '', 'sm', 'cAv');
@@ -381,7 +395,7 @@ function renderMsgs() {
       ? `<a class="att" href="${a.url}" target="_blank"><img src="${a.url}" alt="${esc(a.nombre)}"></a>`
       : `<a class="att file" href="${a.url}" target="_blank">📄 ${esc(a.nombre)}</a>`).join('');
     html += `<div class="msg ${me ? 'me' : 'them'}">${atts}${m.texto ? md(m.texto) : ''}
-      <div class="foot"><span>${hora(m.hora)}</span><button class="spk" data-i="${i}" title="Escuchar">${SPK}</button></div></div>`;
+      <div class="foot"><span>${esc(m.model||'')}</span><span>${hora(m.hora)}</span><button class="spk" data-i="${i}" title="Escuchar">${SPK}</button></div></div>`;
   });
   html += `<div class="typing ${st.busy ? 'on' : ''}" id="typing"><span class="dots"><span></span><span></span><span></span></span> <span id="tStatus">${esc(st.status || '')}</span></div>`;
   $('msgs').innerHTML = html;
@@ -506,17 +520,40 @@ function renderChips() {
 
 // ================= Enviar =================
 const input = $('input');
-function updateSend() { $('send').disabled = !(input.value.trim() || pending.some(p => !p.subiendo)) || pending.some(p => p.subiendo); }
+function updateSend() { schedulePlan(); $('send').disabled = !(input.value.trim() || pending.some(p => !p.subiendo)) || pending.some(p => p.subiendo); }
 input.oninput = () => { input.style.height = 'auto'; input.style.height = Math.min(120, input.scrollHeight) + 'px'; updateSend(); };
 input.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (!$('send').disabled) send(); } };
 $('send').onclick = send;
 $('stop').onclick = () => { if (current) api('parar?c=' + current.id, { method:'POST' }); };
 
-async function send() {
-  const c = current, st = state[c.id];
-  if (st.busy) return;
-  const texto = input.value.trim();
-  const adjuntos = pending.filter(p => !p.subiendo).map(p => ({ ruta:p.ruta, url:p.url, nombre:p.nombre }));
+async function send(skipSuggestion=false) {
+  const c=current;
+  if(!c || $('send').disabled || !$('control').hidden)return;
+  const st=state[c.id];
+  if(st.busy || st.checking)return;
+  const texto=input.value.trim();
+  if(!st.source && skipSuggestion!==true && suggestSource(texto))return;
+  const adjuntos=pending.filter(p=>!p.subiendo).map(p=>({ruta:p.ruta,url:p.url,nombre:p.nombre}));
+  const request={c:c.id,texto:texto||'(Te envío estos archivos)',adjuntos,source:st.source?.ticket||''};
+  $('routeError').textContent='';
+  st.checking=true;
+  const draft=input.value;
+  let plan;
+  try {
+    plan=await controlRequest('plan',request);
+    if(current!==c || input.value!==draft || st.source?.ticket!==(request.source||undefined) || pending.length!==adjuntos.length)return;
+    if(plan.engine==='none')throw Error(plan.why);
+    if(request.source && (adjuntos.length || /^\/junta/i.test(texto)))throw Error('Usa la fuente en un mensaje separado, sin adjuntos ni junta formal.');
+    if(st.plan && st.plan.label!==plan.label){
+      st.plan=plan;$('brain').textContent='Auto · '+plan.label;
+      throw Error('La selección ha cambiado. Revisa el modelo y pulsa Enviar de nuevo.');
+    }
+    if((plan.engine==='codex' || plan.engine==='local') && (!st.plan || st.plan.label!==plan.label)){
+      if(!confirm('¿Enviar solo el mensaje actual a '+plan.label+'?'))return;
+    }
+  } catch(e) { if(current===c)$('routeError').textContent=e.message; return; }
+  finally {st.checking=false;}
+  st.model=plan.label; st.source=null; st.skip=null;
   input.value = ''; pending.length=0; st.draft=''; renderChips(); input.oninput();
   st.hist.push({ de:'yo', texto, hora:new Date().toISOString(), adjuntos });
   setBusy(c, true, 'pensando…');
@@ -525,14 +562,20 @@ async function send() {
   const toolNames = {};
   try {
     const r = await api('chat', { method:'POST', headers:{ 'Content-Type':'application/json' },
-      body: JSON.stringify({ c:c.id, texto: texto || '(Te envío estos archivos)', sistema:sistema(c), adjuntos }) });
+      body:JSON.stringify({...request,route:plan.label,sistema:plan.engine==='claude' && !request.source ? sistema(c):''}) });
+    if(!r.ok){
+      const error=(await r.json()).error;
+      st.hist.pop();
+      if(current===c && !input.value && !pending.length){input.value=texto;pending.push(...adjuntos);renderChips();input.oninput();}
+      throw Error(error||'Revisa la configuración.');
+    }
     const reader = r.body.getReader(); const dec = new TextDecoder(); let buf = '';
     while (true) {
       const { value, done } = await reader.read(); if (done) break;
       buf += dec.decode(value, { stream:true });
       let k; while ((k = buf.indexOf('\n')) >= 0) { const line = buf.slice(0, k).trim(); buf = buf.slice(k + 1); if (line) onEvent(c, JSON.parse(line), toolNames); }
     }
-  } catch (e) { st.hist.push({ error:'red', texto:'Se perdió la conexión con la sala. ¿Está abierta la app Socios?' }); }
+  } catch (e) { st.hist.push({ error:'red', texto:e.message||'Se perdió la conexión con la sala.' }); }
   if (S) { who.forEach(id => S.estado(id, null)); S.limpiarAgentes(); }
   setBusy(c, false, '');
   if (current === c) renderMsgs(); else st.unread++;
@@ -588,7 +631,7 @@ function onEvent(c, ev, toolNames) {
   }
   if (ev.type === 'result') {
     if (!ev.is_error) {
-      state[c.id].hist.push({ de:c.id, texto:ev.result, hora:new Date().toISOString() });
+      state[c.id].hist.push({ de:c.id, texto:ev.result, model:state[c.id].model, hora:new Date().toISOString() });
       if (S) { hablar(c, ev.result, 9000); S.refrescarActas(); }
       chime();
     } else if (!/Not logged in/.test(ev.result || '')) {
@@ -618,8 +661,8 @@ function chime() {
 let vigilando = null;
 async function comprobarSesion() {
   try {
-    const e = await (await api('estado')).json();
-    if (!e.claude) { $('login').innerHTML = 'No encuentro Claude Code en este PC. Abre la app de Claude una vez y vuelve a abrir Socios.'; $('login').classList.add('on'); return; }
+    const e = await (await api(vigilando?'estado?refresh=1':'estado')).json();
+    if (!e.claude) { $('login').innerHTML = 'Instala Claude Code para acceder a las herramientas de oficina.'; $('login').classList.add('on'); return; }
     $('login').classList.toggle('on', !e.sesion);
 
     if (e.sesion && vigilando) { clearInterval(vigilando); vigilando = null; $('sub').textContent = 'Consejo de ' + NOMBRE + ' · conectado'; }
@@ -660,6 +703,9 @@ $('fSetup').onsubmit = async e => {
   } catch (err) { $('setupErr').textContent = err.message + '. ¿Está abierta la app Socios?'; $('btnSetup').disabled = false; }
 };
 
+</script>
+<script src="control.js"></script>
+<script>
 (async () => {
   $('sub').textContent = TOKEN ? 'Consejo de ' + NOMBRE : 'Abre Socios desde el escritorio.';
   if (TOKEN && !window.EMPRESA) mostrarSetup(false);
