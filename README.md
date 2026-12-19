@@ -137,3 +137,6 @@ docs/                         capturas del README
 - **Pruebas**: `powershell -NoProfile -ExecutionPolicy Bypass -File .\pruebas\control.ps1`. Usan procesos locales simulados para comprobar la selección de modelos, los permisos, la caducidad de vistas previas, la protección de los ajustes y el tratamiento de las respuestas. No requieren cuentas de IA ni conexión a internet.
 - **Edición de un solo archivo**: `CREAR_EXE.cmd` en una copia limpia del repositorio (o `build.ps1 -Escritorio`). El paquete incluye los archivos de `plantilla/`: no añadas datos privados a la plantilla. La variable `SOCIOS_OFICINA` cambia la carpeta de datos para pruebas, y `SOCIOS_PUERTO` fija el puerto.
 - **Publicar una versión**: sube el ZIP del repositorio como `Socios-IA.zip` y el ejecutable como `Socios-IA.exe` en una *Release*; los enlaces de descarga apuntan siempre a la última.
+
+## Licencia
+[MIT](LICENSE): puedes usarlo, copiarlo, modificarlo y compartirlo libremente, también con fines comerciales, manteniendo el aviso de copyright. Se ofrece tal cual, sin garantías. Three.js, incluido en la sala, tiene su propia licencia MIT (`plantilla/SOCIOS IA/Sala/three/LICENSE`).
