@@ -1,14 +1,49 @@
-# Socios · oficina virtual con junta de socios IA
+# Socios · tu oficina virtual con una junta de socios IA
 
-Una sala de consejo en 3D con **6 socios IA** (robots con su propia personalidad y voz) y **15 agentes** a su cargo, para dirigir tu empresa hablando con ellos desde un móvil en pantalla. Funciona con **Claude Code** en tu PC: los socios leen y escriben en la carpeta de tu oficina.
+Una sala de consejo en 3D con **6 socios IA** (cada uno con su personalidad, su voz y su robot) y **15 agentes** a su cargo. Les hablas desde un móvil en pantalla: te responden, debaten entre ellos, encargan trabajo a sus agentes y guardan todo en carpetas ordenadas. Funciona en tu PC con **Claude Code**.
 
-La instalación es una **oficina vacía**: sin datos de ninguna empresa. La primera vez que la abres te pide los datos de la tuya y los socios empiezan a trabajar con eso.
+Se instala **vacía**: sin datos de ninguna empresa. La primera vez te pide el nombre de la tuya y los socios empiezan a trabajar con eso.
 
-## Qué incluye
-- **Sala 3D** con la mesa de consejo: los socios se mueven, gesticulan y hablan cuando responden; la TV muestra la última junta.
-- **Móvil a la izquierda**: chat con la junta (grupo), con cada socio y con cada agente. Botón **+** para enviar fotos, documentos o archivos, y altavoz 🔊 en cada mensaje para escucharlo con la voz de cada socio.
-- **Juntas formales** con `/junta tema`: debate, votación, decisión del Presidente (tú) y acta.
-- **Resultado de Reuniones/**: cada agente guarda su trabajo en su carpeta y se pasan documentos por `Compartido/`.
+![La sala de consejo con el móvil de chat a la izquierda](docs/sala.jpg)
+
+## Descargar (Windows 10/11)
+
+| | |
+|---|---|
+| **[⬇️ Instalador (recomendado)](https://github.com/nach0o0obcn/socios-ia/releases/latest/download/Socios-IA.zip)** | Eliges la carpeta de tu oficina y crea el icono **Socios** en el escritorio. |
+| [⬇️ Socios-IA.exe (un solo archivo)](https://github.com/nach0o0obcn/socios-ia/releases/latest/download/Socios-IA.exe) | Sin instalar: doble clic y la oficina se crea en `Documentos\Oficina Socios`. |
+
+### Instalar en 4 pasos
+1. **Descarga** el instalador con el enlace de arriba.
+2. **Descomprímelo**: clic derecho en el ZIP → *Extraer todo…* (no lo abras sin extraer).
+3. Abre la carpeta extraída y haz **doble clic en `INSTALAR.cmd`**. Pulsa Enter para instalar en `Escritorio\Mi Oficina` o escribe otra carpeta.
+4. Al terminar, contesta **S** para abrir la oficina (o abre luego el icono **Socios** del escritorio).
+
+> Si Windows muestra *"Windows protegió tu PC"*, pulsa **Más información → Ejecutar de todas formas**. Sale porque el archivo viene de internet y no está firmado. El instalador no descarga nada: copia la oficina y compila la app en tu PC con el .NET que trae Windows. Puedes leerlo entero en `instalar.ps1`.
+
+### Antes de empezar necesitas
+- **Windows 10 u 11.** Usa .NET Framework 4.5 o superior y Microsoft Edge con WebGL 2, que ya vienen con Windows.
+- **Claude Code** con tu cuenta de Claude (es lo que hace pensar a los socios). Instala la [app de Claude](https://claude.ai/download), o Claude Code abriendo PowerShell y escribiendo `irm https://claude.ai/install.ps1 | iex`. La primera vez, Socios te ofrece un botón para iniciar sesión.
+- **Internet** para conversar con Claude. La sala 3D funciona sin conexión (Three.js r170 va incluido, licencia MIT en `plantilla/SOCIOS IA/Sala/three/LICENSE`).
+
+## La primera vez
+![Bienvenida en el móvil](docs/bienvenida.jpg)
+
+Escribe el nombre de tu empresa (es lo único obligatorio) y, si quieres, tu nombre, a qué os dedicáis y, en **Más datos de la empresa**, qué vendes, dónde, tu mercado y tu objetivo. Al pulsar **Abrir la oficina**:
+- se crea `CLAUDE.md` con esos datos: es lo que los socios leen siempre;
+- la sala, la TV y los socios pasan a usar el nombre de tu empresa;
+- se abre el chat de la junta para que les escribas lo primero.
+
+Puedes completar o cambiar los datos cuando quieras con el botón **⚙** del móvil.
+
+## Qué puedes hacer
+- **Hablar con la junta** (chat de grupo): intervienen los socios a los que afecta el tema, cada uno con su estilo, y a veces discrepan.
+- **Hablar con cada socio o agente** por separado. Los socios encargan trabajo a sus agentes, y en la sala ves cómo se ponen a escribir o a leer.
+- **Enviar archivos** con el botón **+**: fotos, documentos o cualquier archivo.
+- **Escuchar** cada mensaje con el altavoz 🔊: cada socio tiene su voz y su robot gesticula mientras habla.
+- **Juntas formales**: escribe `/junta` y el tema en el chat de la junta. Hay debate, votación, decides tú y queda un acta que se ve en la TV de la sala (botón **Actas**).
+- **Abrir los documentos** que crean los socios con un clic en el chat, o con el botón **Resultados**.
+- **Mover la cámara**: arrastra para girar, rueda para acercar. **Sala** vuelve a la vista inicial, **Mesa** acerca la cámara a los socios y **Nombres** muestra u oculta las etiquetas. Selecciona un robot para ver su ficha (Esc la cierra).
 
 | Socio | Área | Agentes |
 |---|---|---|
@@ -45,55 +80,60 @@ El selector usa reglas locales según el tipo de consulta, el chat, las fuentes 
 
 Las consultas a Codex y Ollama reciben solo el mensaje actual. Para juntas, agentes, adjuntos y lecturas de conexiones se usa Claude. El selector no reenvía un mensaje a otro proveedor tras un error. Los ajustes se guardan por oficina en `%LOCALAPPDATA%\SociosApp`, protegidos por Windows para el usuario actual. Los permisos de las conexiones regulan el uso de estas fuentes desde el móvil. Los socios siguen compartiendo la carpeta de la oficina y las funciones de búsqueda de Claude.
 
-## Ejecutable de escritorio
-
-En Windows, abre **Socios IA.exe** con doble clic. Esta edición incluye los gráficos 3D, los avatares y la plantilla inicial. Crea la oficina en `Documentos\Oficina Socios` y conserva los datos en los siguientes arranques. Solo el nombre de la empresa es obligatorio. Configura la cuenta de Claude para recibir respuestas.
-
-- **Sala** recupera la cámara inicial. **Mesa** acerca la cámara a los socios. Usa la rueda o los botones − y + para ajustar el zoom.
-- **Nombres** muestra u oculta las etiquetas. Puedes seleccionar un robot directamente y cerrar su ficha con Esc.
-- Para compilar esta edición con doble clic, usa **CREAR_EXE.cmd** en una copia limpia del repositorio. También puedes ejecutar `powershell -ExecutionPolicy Bypass -File ".\plantilla\SOCIOS IA\App\build.ps1" -Escritorio` y copia el `Socios.exe` resultante al escritorio con el nombre `Socios IA.exe`. El paquete incluye los archivos de la plantilla. No añadas datos privados a la plantilla.
-- Para pruebas, la variable de entorno `SOCIOS_OFICINA` permite cambiar el directorio de datos del ejecutable de escritorio.
-- La instalación clásica con `INSTALAR.cmd` sigue disponible para elegir otra carpeta y crear un acceso directo.
-
-## Requisitos
-- Windows 10 u 11 (usa .NET Framework 4.5 o superior y Microsoft Edge con WebGL 2, que ya vienen con Windows).
-- **Claude Code** con tu cuenta de Claude: instala la [app de Claude](https://claude.ai/download) o Claude Code (`irm https://claude.ai/install.ps1 | iex`). La primera vez, la app Socios te ayuda a iniciar sesión.
-- Internet para conversar con Claude. La sala se carga localmente con Three.js r170 (licencia MIT en `plantilla/SOCIOS IA/Sala/three/LICENSE`).
-
-## Instalar
-1. Descarga el repositorio: botón verde **Code → Download ZIP** y descomprímelo (o `git clone`).
-2. Doble clic en **`INSTALAR.cmd`**.
-3. Elige la carpeta de tu oficina (por defecto `Escritorio\Mi Oficina`).
-4. Abre el icono **Socios** del escritorio y rellena los datos de tu empresa.
-
-Con PowerShell: `powershell -ExecutionPolicy Bypass -File instalar.ps1 -Destino "D:\Mi Oficina"`
-
-## Actualizar
-Descarga la versión nueva y vuelve a ejecutar `INSTALAR.cmd` con la **misma carpeta**: solo se actualiza el código (la app, la sala y los avatares). Tus socios, actas, chats y documentos no se tocan; la versión anterior del código se guarda en `Documentos/99_Archivo_Historico/`.
-
-## Tus datos
-- Los archivos de la oficina se guardan fuera del repositorio. Al enviar mensajes, Claude Code puede procesar el contenido de la conversación y los documentos que consulte.
-- La app solo escucha en `127.0.0.1` (tu propio PC), con una clave distinta en cada arranque.
-- Los socios trabajan con las herramientas de Claude Code (leer, escribir, buscar en la web) dentro de la carpeta de la oficina. No borran archivos, no envían correos ni pagan nada: preparan borradores y decides tú.
-
-## Pruebas
-
-Ejecuta `powershell -NoProfile -ExecutionPolicy Bypass -File .\pruebas\control.ps1` desde la raíz del proyecto. Las pruebas usan procesos locales simulados para comprobar la selección de modelos, los permisos, la caducidad de vistas previas, la protección de los ajustes y el tratamiento de las respuestas. No requieren cuentas de IA ni conexión a internet.
-
-## Estructura del repositorio
+## Tu carpeta de oficina
 ```
-CREAR_EXE.cmd                   compilar la edición de escritorio
-INSTALAR.cmd / instalar.ps1     instalador
-plantilla/                      la oficina vacía que se copia al instalar
-  SOCIOS IA/App/                Socios.cs, Conexiones.cs, Motores.cs y build.ps1
-  SOCIOS IA/Sala/               socios.html (móvil + sala), sala3d.html (Three.js), plano.html, avatares
-  SOCIOS IA/junta.js            socios y agentes (puedes cambiarlos)
-  .claude/agents/               los 15 agentes
-  .claude/skills/junta/         cómo se celebra una junta
-  Documentos/, Resultado de Reuniones/, Decisiones.md
+Mi Oficina/
+  CLAUDE.md                 lo que los socios saben de tu empresa
+  Documentos/00_Entrada/    deja aquí tus documentos; el Agente Archivista los ordena
+  Resultado de Reuniones/   lo que hacen los socios y agentes (una carpeta por cada uno)
+  Decisiones.md             acciones que salen de las juntas
+  SOCIOS IA/                la sala, las actas, los chats y la app
 ```
+Los archivos de tu empresa se quedan en esta carpeta, en tu PC; nunca se suben a este repositorio. Al enviar mensajes, Claude Code procesa la conversación y los documentos que consulte.
+
+## Actualizar a una versión nueva
+- **Con el instalador**: descarga el ZIP nuevo y ejecuta `INSTALAR.cmd` eligiendo **la misma carpeta**. Solo cambia el código (la app y la sala). Tus socios, actas, chats y documentos se quedan como estaban, y el código anterior se guarda en `Documentos/99_Archivo_Historico/`. Si la app está abierta, el instalador la cierra para actualizarla.
+- **Con Socios-IA.exe**: sustituye el archivo por el nuevo. Tu oficina de `Documentos\Oficina Socios` se conserva.
+
+## Problemas frecuentes
+| Lo que ves | Qué hacer |
+|---|---|
+| Un aviso dice que **falta Claude Code** | Instala la app de Claude o Claude Code (ver *Antes de empezar*) y vuelve a abrir Socios. |
+| Un aviso pide **iniciar sesión** | Pulsa el botón: se abre una ventana para entrar con tu cuenta de Claude. Al terminar, el aviso desaparece solo. |
+| *"Parece que lo abriste sin descomprimir el ZIP"* | Clic derecho en el ZIP → *Extraer todo…* y ejecuta `INSTALAR.cmd` desde la carpeta extraída. |
+| La sala se ve negra o sin 3D | Actualiza Microsoft Edge y los controladores de la tarjeta gráfica (hace falta WebGL 2). |
+| Los socios no se oyen o suenan en inglés | Instala las voces en español en *Configuración → Hora e idioma → Voz*. |
+| El antivirus avisa de `Socios.exe` | La app se compila en tu PC durante la instalación a partir de `SOCIOS IA/App/*.cs`, que puedes leer. Puedes permitirla. |
+| *"No encuentro un puerto libre"* | Cierra las ventanas de Socios abiertas y vuelve a abrirlo. Socios usa un puerto entre 47800 y 47940 y, si uno está ocupado, prueba el siguiente. |
+| Otra cosa | Abre un [Issue](https://github.com/nach0o0obcn/socios-ia/issues) con lo que pone el mensaje. |
+
+## Desinstalar
+Borra la carpeta de tu oficina (guarda antes tus documentos si los quieres), el icono **Socios** del escritorio y la carpeta `%LOCALAPPDATA%\SociosApp`. Con la edición de un solo archivo, la oficina está en `Documentos\Oficina Socios`.
+
+## Seguridad
+- La app solo escucha en tu propio PC (`127.0.0.1`), con una clave nueva en cada arranque.
+- Los socios trabajan con las herramientas de Claude Code (leer, escribir, buscar en la web) dentro de la carpeta de la oficina. No borran archivos ni envían correos, mensajes o pagos: preparan borradores y decides tú.
+- Las contraseñas y claves nunca se guardan en la oficina.
 
 ## Personalizar
-- **Socios**: edita `SOCIOS IA/junta.js` en tu oficina (nombre, cargo, personalidad, color, agentes).
+- **Socios**: edita `SOCIOS IA/junta.js` en tu oficina (nombre, cargo, personalidad, color, agentes). La sala y el chat se adaptan solos.
 - **Agentes**: edita o añade archivos en `.claude/agents/`, o pide a la junta que contrate uno nuevo.
-- **Datos de la empresa**: botón ⚙ junto a "Socios" en el móvil.
+- **Datos de la empresa**: botón ⚙ del móvil.
+
+## Para desarrolladores
+```
+INSTALAR.cmd / instalar.ps1   instalador (copia plantilla/, compila y crea el icono)
+CREAR_EXE.cmd                 compila la edición de un solo archivo (Socios.exe con la plantilla dentro)
+plantilla/                    la oficina vacía que se copia al instalar
+  SOCIOS IA/App/              Socios.cs, Motores.cs, Conexiones.cs y build.ps1 (C#, .NET Framework 4)
+  SOCIOS IA/Sala/             socios.html (móvil), sala3d.html (Three.js), plano.html, avatares, three/
+  SOCIOS IA/junta.js          socios y agentes
+  .claude/agents/             los 15 agentes;  .claude/skills/junta/  las juntas formales
+  Documentos/, Resultado de Reuniones/, Decisiones.md
+pruebas/                      pruebas automáticas
+docs/                         capturas del README
+```
+- **Probar una instalación sin icono**: `powershell -ExecutionPolicy Bypass -File instalar.ps1 -Destino "C:\ruta\Prueba" -SinAcceso`.
+- **Pruebas**: `powershell -NoProfile -ExecutionPolicy Bypass -File .\pruebas\control.ps1`. Usan procesos locales simulados para comprobar la selección de modelos, los permisos, la caducidad de vistas previas, la protección de los ajustes y el tratamiento de las respuestas. No requieren cuentas de IA ni conexión a internet.
+- **Edición de un solo archivo**: `CREAR_EXE.cmd` en una copia limpia del repositorio (o `build.ps1 -Escritorio`). El paquete incluye los archivos de `plantilla/`: no añadas datos privados a la plantilla. La variable `SOCIOS_OFICINA` cambia la carpeta de datos para pruebas, y `SOCIOS_PUERTO` fija el puerto.
+- **Publicar una versión**: sube el ZIP del repositorio como `Socios-IA.zip` y el ejecutable como `Socios-IA.exe` en una *Release*; los enlaces de descarga apuntan siempre a la última.

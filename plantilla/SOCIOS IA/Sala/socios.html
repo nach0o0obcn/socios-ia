@@ -262,7 +262,7 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&l
 const agentFile = a => (a.archivo || '').split('/').pop().replace('.md', '');
 
 const contacts = [];
-contacts.push({ id:'junta', nombre:'Junta de socios', sub:'Grupo · 6 socios y tú', color:'#2B2620', ini:'◎', tipo:'junta' });
+contacts.push({ id:'junta', nombre:'Junta de socios', sub:`Grupo · ${J.socios.length} socios y tú`, color:'#2B2620', ini:'◎', tipo:'junta' });
 J.socios.forEach(s => contacts.push({ id:s.id, nombre:s.nombre, sub:s.cargo, color:s.color, ini:s.nombre.split(' ').map(x => x[0]).join(''), tipo:'socio', socio:s }));
 Object.entries(J.agentes).filter(([, a]) => a.estado === 'contratado').forEach(([id, a]) => {
   const jefe = J.socios.find(s => s.id === a.jefe);
@@ -662,7 +662,7 @@ let vigilando = null;
 async function comprobarSesion() {
   try {
     const e = await (await api(vigilando?'estado?refresh=1':'estado')).json();
-    if (!e.claude) { $('login').innerHTML = 'Instala Claude Code para acceder a las herramientas de oficina.'; $('login').classList.add('on'); return; }
+    if (!e.claude) { $('login').innerHTML = 'Tus socios necesitan <b>Claude Code</b> para responder y no lo encuentro en este PC. Instala la app de Claude desde <b>claude.ai/download</b> y vuelve a abrir Socios. Mientras tanto puedes ver la sala y rellenar los datos de tu empresa.'; $('login').classList.add('on'); return; }
     $('login').classList.toggle('on', !e.sesion);
 
     if (e.sesion && vigilando) { clearInterval(vigilando); vigilando = null; $('sub').textContent = 'Consejo de ' + NOMBRE + ' · conectado'; }

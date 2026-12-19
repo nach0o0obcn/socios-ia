@@ -1,0 +1,8 @@
+# Archivos de Windows con saltos de linea CRLF al descargar (ZIP o git clone)
+* text=auto
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+*.cs  text eol=crlf
+*.png binary
+*.webp binary
+*.ico binary

@@ -53,16 +53,34 @@ static partial class Socios
         CodexExe=FindCodex();
         string tokenFile = Path.Combine(appData, "token.txt");
 
-        var listener = new HttpListener();
-        listener.Prefixes.Add("http://127.0.0.1:" + PORT + "/");
-        try { listener.Start(); }
-        catch (HttpListenerException)
+        string portFile = Path.Combine(appData, "puerto.txt");
+
+        // Si esta oficina ya está abierta (su puerto responde con su clave), solo se abre otra ventana.
+        string tPrev = File.Exists(tokenFile) ? File.ReadAllText(tokenFile).Trim() : "";
+        int pPrev; if (File.Exists(portFile) && int.TryParse(File.ReadAllText(portFile).Trim(), out pPrev) && tPrev.Length > 0 && Responde(pPrev, tPrev))
         {
-            // Ya hay una sala abierta: solo abrimos otra ventana.
-            string t = File.Exists(tokenFile) ? File.ReadAllText(tokenFile).Trim() : "";
-            OpenWindow(Url(t), appData);
+            PORT = pPrev;
+            if (sinVentana) Console.WriteLine(Url(tPrev)); else OpenWindow(Url(tPrev), appData);
             return;
         }
+
+        // Si otro programa ocupa el puerto, se prueba con los siguientes.
+        HttpListener listener = null;
+        int basePort = PORT;
+        for (int intento = 0; intento < 40; intento++)
+        {
+            PORT = basePort + intento;
+            var l = new HttpListener();
+            l.Prefixes.Add("http://127.0.0.1:" + PORT + "/");
+            try { l.Start(); listener = l; break; }
+            catch (HttpListenerException) { try { l.Close(); } catch { } }
+        }
+        if (listener == null)
+        {
+            MessageBox.Show("No encuentro un puerto libre (47800-47940) para abrir la sala.\nCierra otras ventanas de Socios y vuelve a intentarlo.", "Socios");
+            return;
+        }
+        File.WriteAllText(portFile, PORT.ToString());
 
         var bytes = new byte[24];
         using (var rng = RandomNumberGenerator.Create()) rng.GetBytes(bytes);
@@ -87,6 +105,18 @@ static partial class Socios
             if (!busy && (DateTime.Now - start).TotalSeconds > 90 && (DateTime.Now - LastPing).TotalSeconds > 60) break;
         }
         listener.Stop();
+    }
+
+    // ¿Hay una sala de ESTA oficina escuchando en ese puerto? (contesta a /api/ping con nuestra clave)
+    static bool Responde(int port, string token)
+    {
+        try
+        {
+            var req = (HttpWebRequest)WebRequest.Create("http://127.0.0.1:" + port + "/api/ping");
+            req.Headers["X-Socios-Token"] = token; req.Timeout = 1500; req.Proxy = null;
+            using (var r = (HttpWebResponse)req.GetResponse()) return r.StatusCode == HttpStatusCode.OK;
+        }
+        catch { return false; }
     }
 
     static string Url(string token) { return "http://127.0.0.1:" + PORT + "/SOCIOS%20IA/Sala/socios.html#t=" + token; }
@@ -398,7 +428,7 @@ static partial class Socios
         {
             ruta = ruta.Trim().Trim('`', '"').Replace('/', '\\');
             string full = Path.GetFullPath(Path.IsPathRooted(ruta) ? ruta : Path.Combine(Oficina, ruta));
-            if (!full.StartsWith(Oficina, StringComparison.OrdinalIgnoreCase))
+            if (!Dentro(full))
             {
                 // Rutas relativas a una subcarpeta (p. ej. "Compartido/x.md"): se buscan dentro de Oficina
                 string name = Path.GetFileName(full);
@@ -451,6 +481,13 @@ static partial class Socios
         texto = texto.Replace("{{EMPRESA}}", (string)emp["nombre"]);
         File.WriteAllText(claude, texto, utf8);
         SendJson(ctx, new { ok = true });
+    }
+
+    // ¿La ruta está dentro de la carpeta de la oficina? (no vale una carpeta hermana que empiece igual)
+    static bool Dentro(string full)
+    {
+        string raiz = Oficina.TrimEnd('\\') + "\\";
+        return full.StartsWith(raiz, StringComparison.OrdinalIgnoreCase) || string.Equals(full.TrimEnd('\\'), Oficina.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase);
     }
 
     static string Hash8(string s)

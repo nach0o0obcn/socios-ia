@@ -9,21 +9,36 @@ param(
   [switch]$SinAcceso
 )
 $ErrorActionPreference = 'Stop'
+# Cualquier error se explica en una linea, sin volcados tecnicos
+trap {
+  Write-Host ''
+  Write-Host "  No se pudo instalar: $($_.Exception.Message)" -ForegroundColor Red
+  Write-Host '  Si no sabes como seguir, abre un "Issue" en la pagina de GitHub del proyecto y pega este mensaje.'
+  Write-Host ''
+  exit 1
+}
 $repo = Split-Path -Parent $MyInvocation.MyCommand.Path
 $plantilla = Join-Path $repo 'plantilla'
-if (-not (Test-Path (Join-Path $plantilla 'SOCIOS IA\junta.js'))) { throw "No encuentro la carpeta 'plantilla' junto a instalar.ps1." }
+if (-not (Test-Path (Join-Path $plantilla 'SOCIOS IA\junta.js'))) {
+  if ($repo -match '\\(Temp|AppData\\Local\\Temp)\\') { throw "Parece que lo abriste sin descomprimir el ZIP. Haz clic derecho en el ZIP > 'Extraer todo...' y ejecuta INSTALAR.cmd desde la carpeta extraida." }
+  throw "No encuentro la carpeta 'plantilla' junto a instalar.ps1. Descarga el proyecto completo y vuelve a intentarlo."
+}
+if ([Environment]::OSVersion.Platform -ne 'Win32NT') { throw 'Socios funciona solo en Windows 10 u 11.' }
+# Archivos descargados de internet: se desbloquean para que Windows no los frene
+Get-ChildItem -LiteralPath $repo -Recurse -File -ErrorAction SilentlyContinue | Unblock-File -ErrorAction SilentlyContinue
 
 Write-Host ''
 Write-Host '  Socios - oficina virtual con junta de socios IA' -ForegroundColor Cyan
 Write-Host ''
 
+$interactivo = -not $Destino
 if (-not $Destino) {
   $porDefecto = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Mi Oficina'
   $r = Read-Host "  Carpeta donde instalar la oficina [Enter = $porDefecto]"
   $Destino = if ($r.Trim()) { $r.Trim().Trim('"') } else { $porDefecto }
 }
 $Destino = [IO.Path]::GetFullPath($Destino)
-if ($Destino.StartsWith($repo, [StringComparison]::OrdinalIgnoreCase)) { throw 'Instala la oficina fuera de la carpeta del repositorio (asi tus datos nunca se suben a GitHub).' }
+if (($Destino.TrimEnd('\') + '\').StartsWith($repo.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase)) { throw 'Instala la oficina fuera de la carpeta del repositorio (asi tus datos nunca se suben a GitHub).' }
 
 $existe = Test-Path (Join-Path $Destino 'SOCIOS IA\junta.js')
 if ($existe) {
@@ -75,3 +90,7 @@ if (-not $claude) {
   Write-Host '  Instala la app de Claude (https://claude.ai/download) o Claude Code:  irm https://claude.ai/install.ps1 | iex'
 }
 Write-Host ''
+if ($interactivo -and -not $SinAcceso) {
+  $r = Read-Host '  Abrir la oficina ahora? [S/n]'
+  if ($r -notmatch '^\s*[nN]') { Start-Process -FilePath (Join-Path $Destino 'SOCIOS IA\App\Socios.exe') -WorkingDirectory (Join-Path $Destino 'SOCIOS IA\App') }
+}

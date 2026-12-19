@@ -47,8 +47,10 @@ $bw.Flush(); [IO.File]::WriteAllBytes("$here\socios.ico", $ico.ToArray())
 Copy-Item "$here\socios.ico" "$here\..\Sala\socios.ico" -Force
 
 # ---------- Compilar ----------
-$csc = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
-$fw = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319"
+$fw = @("$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319", "$env:WINDIR\Microsoft.NET\Framework\v4.0.30319") |
+  Where-Object { Test-Path "$_\csc.exe" } | Select-Object -First 1
+if (-not $fw) { throw "No encuentro .NET Framework 4 (csc.exe). Viene con Windows 10/11; si falta, activalo en 'Activar o desactivar las caracteristicas de Windows'." }
+$csc = "$fw\csc.exe"
 $out = "$here\Socios.exe"
 $resource = @()
 if ($Escritorio) {
@@ -71,6 +73,11 @@ if ($Escritorio) {
     }
   } finally { $archive.Dispose() }
   $resource = @("/resource:$tmp,Oficina.zip")
+}
+# Si la app que se va a reemplazar esta abierta, se cierra (si no, el .exe esta bloqueado y la actualizacion falla)
+Get-Process Socios -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $out } | ForEach-Object {
+  Write-Host "  Cerrando la app Socios abierta para actualizarla..."
+  $_ | Stop-Process -Force; Start-Sleep -Milliseconds 800
 }
 try {
   & $csc /nologo /target:winexe /optimize+ /codepage:65001 "/out:$out" "/win32icon:$here\socios.ico" @resource `
